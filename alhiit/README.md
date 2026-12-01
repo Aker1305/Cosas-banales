@@ -39,7 +39,7 @@ trabajo de la serie; **parte** = cada tramo de una tanda asimétrica.
 
 | Carpeta | Qué es |
 |---|---|
-| `apk/` | `AlHiit-1.2.0.apk` listo para instalar y su SHA-256. |
+| `apk/` | `AlHiit-1.2.0-arm64.apk` (23 MB, móviles de 64 bits) y `AlHiit-1.2.0.apk` (63 MB, universal), con su SHA-256. |
 | `capturas/` | Capturas de pantalla e iconos. |
 | `codigo/` | Código fuente completo (Flutter, solo Android). |
 | `historial/` | Los 13 cambios desde OpenHIIT (commit `f95cf50`), como parches de git. |
@@ -112,11 +112,14 @@ cd codigo
 #   storeFile=/ruta/a/openhiit-es.jks
 flutter pub get
 flutter test
-flutter build apk --release --build-number=4 --android-skip-build-dependency-validation
+flutter build apk --release --build-number=4 --split-per-abi --android-skip-build-dependency-validation
 ```
 
 - Subir `--build-number` (y la versión en `pubspec.yaml` si se quiere) en cada
   versión nueva para que se instale como actualización.
+- Compilar siempre con `--split-per-abi`: la APK arm64 de la 1.2.0 tiene
+  versionCode 2003 (2000 + build) y una APK universal posterior, con un número
+  menor, no se instalaría encima.
 - `--android-skip-build-dependency-validation`: con Flutter 3.47 hace falta porque el
   proyecto usa Android Gradle Plugin 8.9.1 y esa versión de Flutter pide 8.11.1.
 - Al compilar, Flutter puede añadir líneas automáticas a `android/gradle.properties`.
