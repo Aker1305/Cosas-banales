@@ -118,7 +118,7 @@ class _SoundTabState extends State<SoundTab> {
             provider.timer.timeSettings.restarts > 0) ...[
           _buildSoundDropdown(
             keyName: "break-sound",
-            label: "Sonido de descanso largo",
+            label: "Sonido de descanso de serie",
             initialValue: provider.timer.soundSettings.breakSound,
             onChanged: (value) =>
                 provider.setTimerSoundSettingPart(breakSound: value),

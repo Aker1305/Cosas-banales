@@ -11,8 +11,6 @@ class TimerCreationProvider extends ChangeNotifier {
   bool _isEdited = false;
   bool get isEdited => _isEdited;
 
-  bool get breakEnabled => _timer.timeSettings.restarts > 0;
-
   void markEdited() {
     if (!_isEdited) {
       _isEdited = true;

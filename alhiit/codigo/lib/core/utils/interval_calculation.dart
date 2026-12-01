@@ -131,15 +131,26 @@ List<PlannedInterval> generateIntervalPlan(TimerType timer,
       }
     }
 
-    if (iteration < times.restarts) {
-      final bool hasBreak = times.breakTime > 0;
+    // Rest after the serie. With "descanso tras cada serie" (breakTime) it
+    // comes after every serie, the last one included. Without it, series
+    // are separated by the normal rest, as in the original app.
+    if (times.breakTime > 0) {
       add(
           IntervalInfo(
               kind: IntervalKind.setBreak,
-              seconds: hasBreak ? times.breakTime : times.restTime,
+              seconds: times.breakTime,
               serie: serie),
-          name: hasBreak ? "Break" : "Rest",
-          startSound: hasBreak ? sounds.breakSound : sounds.restSound,
+          name: "Break",
+          startSound: sounds.breakSound,
+          countdownSound: sounds.countdownSound);
+    } else if (iteration < times.restarts) {
+      add(
+          IntervalInfo(
+              kind: IntervalKind.setBreak,
+              seconds: times.restTime,
+              serie: serie),
+          name: "Rest",
+          startSound: sounds.restSound,
           countdownSound: sounds.countdownSound);
     }
   }
@@ -227,7 +238,7 @@ Future<List<IntervalDisplayModel>> generateIntervalDisplaysForTimer(
       seconds: p.interval.time,
       showMinutes: showMinutes,
       isPart: isPart,
-      endsSet: info.kind == IntervalKind.setBreak,
+      endsSet: info.kind == IntervalKind.setBreak && timer.timeSettings.restarts > 0,
     ));
   }
   return items;

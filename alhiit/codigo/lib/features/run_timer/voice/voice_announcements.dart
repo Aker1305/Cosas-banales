@@ -43,10 +43,9 @@ Map<int, String> buildVoiceAnnouncements({
         }
       case IntervalKind.setBreak:
         final int nextSerie = info.serie + 1;
-        if (nextSerie <= totalSets) {
-          announcements[i] =
-              "Descanso. Siguiente: serie $nextSerie de $totalSets.";
-        }
+        announcements[i] = nextSerie <= totalSets
+            ? "Descanso. Siguiente: serie $nextSerie de $totalSets."
+            : "Descanso final.";
       default:
         break;
     }

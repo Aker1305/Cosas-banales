@@ -134,7 +134,8 @@ void main() {
     expect(find.textContaining("Sit-ups"), findsAtLeast(1),
         reason: 'Second exercise not found');
     // Verify Break is shown in the widget tree
-    expect(find.textContaining("Descanso largo"), findsOneWidget,
+    // A serie rest follows every serie (the last one too).
+    expect(find.textContaining("Descanso de serie"), findsAtLeast(1),
         reason: 'Break interval not found');
     // Wait until all work intervals are done and cooldown is shown. Do this by waiting
     // until the second and third sets of exercises is gone.

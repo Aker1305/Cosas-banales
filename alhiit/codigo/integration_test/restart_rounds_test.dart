@@ -88,7 +88,7 @@ void main() {
         tester, find.textContaining("2 de 2"), Duration(seconds: 30), false,
         screenShotName: '19_advanced-timer_work-interval-2-iteration-1');
 
-    expect(find.textContaining("Descanso largo"), findsNothing,
+    expect(find.textContaining("Descanso de serie"), findsNothing,
         reason: 'Break interval found when it should not be present');
 
     // Exit the running timer.

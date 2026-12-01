@@ -41,7 +41,7 @@ class ListTimersTileState extends State<ListTimersTile> {
     return '$intervalsLabel - ${timer.activeIntervals}\n'
         'Tiempo de ejercicio - $exerciseTime\n'
         '$asymmetric'
-        'Tiempo de descanso - $restTime\n'
+        'Descanso entre tandas - $restTime\n'
         'Total - $totalTime minutos';
   }
 

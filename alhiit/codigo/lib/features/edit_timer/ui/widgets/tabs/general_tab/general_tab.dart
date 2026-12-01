@@ -192,8 +192,8 @@ class GeneralTab extends StatelessWidget {
             Divider(),
             ListTile(
               key: const Key("active-intervals"),
-              title: const Text('Intervalos de trabajo (tandas)'),
-              subtitle: Text('Nº de intervalos de trabajo por serie'),
+              title: const Text('Tandas por serie'),
+              subtitle: Text('Nº de intervalos de trabajo'),
               leading: const Icon(Icons.flag),
               trailing: SizedBox(
                 width: 80,
@@ -251,8 +251,8 @@ class GeneralTab extends StatelessWidget {
             ),
             ListTile(
               key: const Key("rest-time"),
-              title: const Text('Descanso'),
-              subtitle: Text('Obligatorio'),
+              title: const Text('Descanso entre tandas'),
+              subtitle: Text('Opcional · 0 = tandas seguidas'),
               leading: const Icon(Icons.timer),
               trailing: FittedBox(
                 fit: BoxFit.contain,
@@ -332,8 +332,8 @@ class GeneralTab extends StatelessWidget {
             ),
             ListTile(
               key: const Key("restarts"),
-              title: const Text('Repeticiones (series extra)'),
-              subtitle: Text('Opcional, nº de series extra'),
+              title: const Text('Repeticiones de la serie'),
+              subtitle: Text('0 = una serie · 3 = 4 series en total'),
               leading: const Icon(Icons.replay),
               trailing: SizedBox(
                 width: 80,
@@ -353,28 +353,19 @@ class GeneralTab extends StatelessWidget {
                     }
                     onEdited(StartSaveState.save);
                     Log.debug("Restarts time changed to $value");
-
-                    // If restarts = 0, force breakTime = 0
-                    if (value == 0) {
-                      provider.setTimerTimeSettingPart(breakTime: 0);
-                      timeSettingsControllers['break']?.setTotalSeconds(0);
-                      Log.debug("Break time forced to 0 because restarts = 0");
-                    }
                   },
                 ),
               ),
             ),
             ListTile(
               key: const Key("break"),
-              enabled: provider.breakEnabled,
-              title: const Text('Descanso largo'),
-              subtitle: Text('Opcional, entre series'),
+              title: const Text('Descanso tras cada serie'),
+              subtitle: Text('Opcional · también después de la última'),
               leading: const Icon(Icons.snooze),
               trailing: FittedBox(
                 fit: BoxFit.contain,
                 child: UnitNumberInput(
                   controller: timeSettingsControllers['break']!,
-                  enabled: provider.breakEnabled,
                   prefill: editing,
                   enableMinutesToggle: false,
                   valueRequired: false,

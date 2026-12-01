@@ -64,7 +64,7 @@ class TimerListTileState extends State<TimerListTile>
           subtitle: Text(
               '''${widget.timer.activities.isNotEmpty ? 'Ejercicios - ${widget.timer.activeIntervals}' : 'Intervalos - ${widget.timer.activeIntervals}'}
 Tiempo de ejercicio - ${timeString(widget.timer.showMinutes, widget.timer.timeSettings.workTime)}
-Tiempo de descanso - ${timeString(widget.timer.showMinutes, widget.timer.timeSettings.restTime)}
+Descanso entre tandas - ${timeString(widget.timer.showMinutes, widget.timer.timeSettings.restTime)}
 Total - ${(widget.timer.totalTime / 60).round()} minutos'''),
           subtitleTextStyle: const TextStyle(
             fontWeight: FontWeight.bold,

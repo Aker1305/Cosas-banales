@@ -73,6 +73,7 @@ void main() {
         'Work: Serie 2 de 2. Tanda 1 de 3.',
         'Work: Serie 2 de 2. Tanda 2 de 3.',
         'Work: Serie 2 de 2. Tanda 3 de 3.',
+        'Break: Descanso final.',
       ]);
     });
 
@@ -108,6 +109,38 @@ void main() {
   });
 
   group('asymmetric timers', () {
+    test('tandas back to back, rest after every serie, repeated', () {
+      // 3 asymmetric tandas, no rest between them, 30 s rest, 2 repeats.
+      final t = _timer(
+        activeIntervals: 3,
+        restarts: 2,
+        workTime: 60,
+        breakTime: 30,
+        getReadyTime: 0,
+        asymmetric: _asym302010,
+      )..timeSettings.restTime = 0;
+      final seq = generateIntervalPlan(t)
+          .map((p) => p.info.kind == IntervalKind.part
+              ? '${p.info.tanda}.${p.info.part}'
+              : '${p.info.kind.name}(${p.interval.time})')
+          .join(' ');
+      const block = '1.1 1.2 1.3 2.1 2.2 2.3 3.1 3.2 3.3 setBreak(30)';
+      expect(seq, '$block $block $block');
+      expect(_build(t).values.where((v) => v.startsWith('Descanso')).toList(), [
+        'Descanso. Siguiente: serie 2 de 3.',
+        'Descanso. Siguiente: serie 3 de 3.',
+        'Descanso final.',
+      ]);
+    });
+
+    test('rest between tandas is kept when set', () {
+      final t = _timer(
+          activeIntervals: 2, restarts: 0, workTime: 60, getReadyTime: 0,
+          asymmetric: _asym302010);
+      final kinds = generateIntervalPlan(t).map((p) => p.info.kind.name);
+      expect(kinds, ['part', 'part', 'part', 'rest', 'part', 'part', 'part']);
+    });
+
     test('splits each tanda into parts with pauses, remainder at the end', () {
       final t = _timer(
         activeIntervals: 2,

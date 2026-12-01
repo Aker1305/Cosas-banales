@@ -6,7 +6,7 @@ const List<String> timeTitles = [
   'Preparación',
   'Calentamiento',
   'Enfriamiento',
-  'Descanso largo',
+  'Descanso de serie',
 ];
 
 const inputDecoration = InputDecoration(

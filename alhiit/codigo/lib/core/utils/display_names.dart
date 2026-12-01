@@ -9,7 +9,7 @@ const Map<String, String> _intervalDisplayNames = {
   "get ready": "Preparación",
   "warmup": "Calentamiento",
   "cooldown": "Enfriamiento",
-  "break": "Descanso largo",
+  "break": "Descanso de serie",
   "pause": "Pausa",
 };
 
