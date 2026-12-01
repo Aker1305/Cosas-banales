@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:openhiit/core/models/asymmetric_settings.dart';
 import 'package:openhiit/core/models/timer_type.dart';
 import 'package:uuid/uuid.dart';
 
@@ -67,6 +68,14 @@ class TimerCreationProvider extends ChangeNotifier {
   void setActiveIntervals(int intervals) {
     _timer = _timer.copyWith({
       'activeIntervals': intervals,
+    });
+    _isEdited = true;
+    notifyListeners();
+  }
+
+  void setAsymmetric(AsymmetricSettings asymmetric) {
+    _timer = _timer.copyWith({
+      'asymmetric': asymmetric,
     });
     _isEdited = true;
     notifyListeners();

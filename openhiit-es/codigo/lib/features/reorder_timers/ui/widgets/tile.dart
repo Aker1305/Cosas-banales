@@ -35,8 +35,12 @@ class ListTimersTileState extends State<ListTimersTile> {
         timeString(timer.showMinutes, timer.timeSettings.workTime);
     final restTime = timeString(timer.showMinutes, timer.timeSettings.restTime);
     final totalTime = (timer.totalTime / 60).round();
+    final asymmetric = timer.asymmetric.isActive
+        ? 'Serie asimétrica - ${timer.asymmetric.effectiveParts(timer.timeSettings.workTime).map((p) => p.seconds).join('/')} s\n'
+        : '';
     return '$intervalsLabel - ${timer.activeIntervals}\n'
         'Tiempo de ejercicio - $exerciseTime\n'
+        '$asymmetric'
         'Tiempo de descanso - $restTime\n'
         'Total - $totalTime minutos';
   }

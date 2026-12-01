@@ -10,3 +10,16 @@ Future<void> migration8(Database db) async {
   await db
       .execute("ALTER TABLE SoundSettingsTable ADD COLUMN breakSound TEXT;");
 }
+
+/// OpenHIIT ES: optional asymmetric work intervals ("serie asimétrica").
+/// Existing timers get NULL, which means the mode is off.
+Future<void> migration9(Database db) async {
+  Log.debug("Running migration 9: Adding asymmetric column to TimerTable");
+  final tables = await db.rawQuery(
+      "SELECT name FROM sqlite_master WHERE type='table' AND name='TimerTable';");
+  // Very old databases get TimerTable created later, already with the column.
+  if (tables.isEmpty) return;
+  final columns = await db.rawQuery("PRAGMA table_info(TimerTable);");
+  if (columns.any((c) => c['name'] == 'asymmetric')) return;
+  await db.execute("ALTER TABLE TimerTable ADD COLUMN asymmetric TEXT;");
+}

@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:openhiit/core/logs/logs.dart';
 import 'package:openhiit/core/models/timer_type.dart';
+import 'package:openhiit/core/utils/interval_calculation.dart';
 import 'package:openhiit/features/run_timer/widgets/functions/functions.dart';
 import 'package:openhiit/features/run_timer/widgets/landscape_timer_view.dart';
 import 'package:openhiit/features/run_timer/widgets/models/timer_list_model_animated.dart';
@@ -87,18 +88,10 @@ class RunTimerState extends State<RunTimer> {
   }
 
   Map<int, String> _buildAnnouncements() {
-    final int totalSets = widget.timer.timeSettings.restarts + 1;
-    int perSet = widget.timer.activeIntervals;
-    if (perSet <= 0) {
-      final int workCount = widget.intervals
-          .where((i) => !nonWorkIntervalNames.contains(i.name))
-          .length;
-      perSet = workCount ~/ totalSets;
-    }
     return buildVoiceAnnouncements(
-      intervals: widget.intervals,
-      activeIntervalsPerSet: perSet,
-      totalSets: totalSets,
+      infos: describeIntervals(widget.timer, widget.intervals),
+      totalTandas: widget.timer.activeIntervals,
+      totalSets: widget.timer.timeSettings.restarts + 1,
     );
   }
 
@@ -153,6 +146,8 @@ class RunTimerState extends State<RunTimer> {
         return Colors.blue;
       case 'Break':
         return Colors.teal;
+      case 'Pause':
+        return Colors.deepOrange;
       default:
         return Colors.green;
     }

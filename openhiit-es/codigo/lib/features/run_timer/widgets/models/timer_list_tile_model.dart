@@ -5,6 +5,8 @@ class TimerListTileModel<E> {
     required this.interval,
     required this.total,
     required this.seconds,
+    this.part = 0,
+    this.partCount = 0,
   });
 
   String action;
@@ -13,9 +15,16 @@ class TimerListTileModel<E> {
   int total;
   int seconds;
 
+  /// Part number and count inside an asymmetric work interval (0 if none).
+  int part;
+  int partCount;
+
   String intervalString() {
-    if (["Rest", "Warmup", "Cooldown", "Get Ready", "Break"].contains(action)) {
+    if (interval == 0) {
       return "";
+    }
+    if (partCount > 0) {
+      return "$interval de $total · parte $part/$partCount";
     }
     return "$interval de $total";
   }

@@ -27,7 +27,8 @@ class IntervalListTile extends StatelessWidget {
     final isActive = interval.activeIndex != 0;
 
     return Padding(
-        padding: const EdgeInsets.all(5),
+        // Parts of an asymmetric work interval are indented under it.
+        padding: EdgeInsets.fromLTRB(interval.isPart ? 35 : 5, 5, 5, 5),
         child: Container(
           decoration: BoxDecoration(
             color: backgroundColor, // background color of the tile

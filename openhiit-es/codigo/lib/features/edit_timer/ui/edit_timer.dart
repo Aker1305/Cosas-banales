@@ -202,6 +202,17 @@ class _EditTimerState extends State<EditTimer> with TickerProviderStateMixin {
       return;
     }
 
+    if (timerCreation.timer.asymmetric
+        .exceeds(timerCreation.timer.timeSettings.workTime)) {
+      Log.warning('asymmetric parts exceed work time.');
+      setButtonState(StartSaveState.save);
+      showErrorToast(
+        context,
+        'Las partes de la serie asimétrica suman más que el tiempo de trabajo.',
+      );
+      return;
+    }
+
     timerCreation.setTotalTime(getTotalTime(intervals));
 
     if (!isSaving) {

@@ -1,148 +1,236 @@
 import 'package:background_hiit_timer/models/interval_type.dart';
 import 'package:openhiit/core/models/interval_display_model.dart';
+import 'package:openhiit/core/models/interval_info.dart';
 import 'package:openhiit/core/models/timer_type.dart';
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 
-List<IntervalType> generateIntervalsFromTimer(TimerType timer,
-    {bool singleIteration = false}) {
-  List<IntervalType> intervals = [];
-  int idx = 0;
+/// Internal name of the pause between parts of an asymmetric work interval.
+/// Like "Rest" or "Break" it is a key, shown in Spanish via
+/// displayIntervalName().
+const String partPauseIntervalName = "Pause";
 
-  void addInterval({
-    required String id,
-    required String name,
-    required int time,
-    required String startSound,
-    String countdownSound = "",
-    String halfwaySound = "",
-    String endSound = "",
-  }) {
-    if (time > 0) {
-      intervals.add(IntervalType(
-        id: id,
+/// Default (untranslated) names of a work interval without exercise name.
+const List<String> _defaultWorkNames = ["", "work", "trabajo"];
+
+/// Builds every interval of [timer] in order, each with its description.
+List<PlannedInterval> generateIntervalPlan(TimerType timer,
+    {bool singleIteration = false}) {
+  final List<PlannedInterval> plan = [];
+  int idx = 0;
+  final sounds = timer.soundSettings;
+  final times = timer.timeSettings;
+
+  void add(IntervalInfo info,
+      {required String name,
+      required String startSound,
+      String countdownSound = "",
+      String halfwaySound = ""}) {
+    if (info.seconds <= 0) return;
+    plan.add(PlannedInterval(
+      IntervalType(
+        id: Uuid().v4(),
         workoutId: timer.id,
-        time: time,
+        time: info.seconds,
         name: name,
         color: timer.color,
         intervalIndex: idx++,
         startSound: startSound,
         countdownSound: countdownSound,
         halfwaySound: halfwaySound,
-        endSound: endSound,
-      ));
-    }
+        endSound: "",
+      ),
+      info,
+    ));
   }
 
-  addInterval(
-    id: Uuid().v4(),
-    name: "Get Ready",
-    time: timer.timeSettings.getReadyTime,
-    startSound: "",
-    countdownSound: timer.soundSettings.countdownSound,
-  );
+  add(IntervalInfo(kind: IntervalKind.getReady, seconds: times.getReadyTime),
+      name: "Get Ready", startSound: "", countdownSound: sounds.countdownSound);
 
-  addInterval(
-    id: Uuid().v4(),
-    name: "Warmup",
-    time: timer.timeSettings.warmupTime,
-    startSound: timer.soundSettings.workSound,
-    countdownSound: timer.soundSettings.countdownSound,
-  );
+  add(IntervalInfo(kind: IntervalKind.warmup, seconds: times.warmupTime),
+      name: "Warmup",
+      startSound: sounds.workSound,
+      countdownSound: sounds.countdownSound);
 
-  if (timer.timeSettings.warmupTime > 0) {
-    addInterval(
-      id: Uuid().v4(),
-      name: "Rest",
-      time: timer.timeSettings.restTime,
-      startSound: timer.soundSettings.restSound,
-      countdownSound: timer.soundSettings.countdownSound,
-    );
+  if (times.warmupTime > 0) {
+    add(IntervalInfo(kind: IntervalKind.rest, seconds: times.restTime),
+        name: "Rest",
+        startSound: sounds.restSound,
+        countdownSound: sounds.countdownSound);
   }
 
-  int iterations = (timer.timeSettings.restarts > 0 && !singleIteration)
-      ? timer.timeSettings.restarts + 1
-      : 1;
+  final int iterations =
+      (times.restarts > 0 && !singleIteration) ? times.restarts + 1 : 1;
+  final asym = timer.asymmetric;
+  final parts =
+      asym.isActive ? asym.effectiveParts(times.workTime) : const [];
 
   for (int iteration = 0; iteration < iterations; iteration++) {
+    final int serie = iteration + 1;
     for (int i = 0; i < timer.activeIntervals; i++) {
-      addInterval(
-        id: Uuid().v4(),
-        name: timer.activities.isEmpty || i >= timer.activities.length
-            ? "Work"
-            : timer.activities[i],
-        time: timer.timeSettings.workTime,
-        startSound: timer.soundSettings.workSound,
-        countdownSound: timer.soundSettings.countdownSound,
-        halfwaySound: timer.soundSettings.halfwaySound,
-      );
+      final int tanda = i + 1;
+      final String activity =
+          timer.activities.isEmpty || i >= timer.activities.length
+              ? "Work"
+              : timer.activities[i];
+
+      if (parts.isEmpty) {
+        add(
+            IntervalInfo(
+                kind: IntervalKind.work,
+                seconds: times.workTime,
+                serie: serie,
+                tanda: tanda),
+            name: activity,
+            startSound: sounds.workSound,
+            countdownSound: sounds.countdownSound,
+            halfwaySound: sounds.halfwaySound);
+      } else {
+        for (int k = 0; k < parts.length; k++) {
+          if (k > 0) {
+            add(
+                IntervalInfo(
+                    kind: IntervalKind.partPause,
+                    seconds: asym.pauseSeconds,
+                    serie: serie,
+                    tanda: tanda),
+                name: partPauseIntervalName,
+                startSound: sounds.restSound,
+                countdownSound: sounds.countdownSound);
+          }
+          final String partLabel = parts[k].name.trim().isNotEmpty
+              ? parts[k].name.trim()
+              : "Parte ${k + 1}";
+          final bool defaultActivity =
+              _defaultWorkNames.contains(activity.trim().toLowerCase());
+          add(
+              IntervalInfo(
+                  kind: IntervalKind.part,
+                  seconds: parts[k].seconds,
+                  serie: serie,
+                  tanda: tanda,
+                  part: k + 1,
+                  partCount: parts.length,
+                  partName: parts[k].name.trim()),
+              name: defaultActivity ? partLabel : "$activity · $partLabel",
+              startSound: sounds.workSound,
+              countdownSound: sounds.countdownSound);
+        }
+      }
 
       if (i < timer.activeIntervals - 1) {
-        addInterval(
-          id: Uuid().v4(),
-          name: "Rest",
-          time: timer.timeSettings.restTime,
-          startSound: timer.soundSettings.restSound,
-          countdownSound: timer.soundSettings.countdownSound,
-        );
+        add(
+            IntervalInfo(
+                kind: IntervalKind.rest,
+                seconds: times.restTime,
+                serie: serie,
+                tanda: tanda),
+            name: "Rest",
+            startSound: sounds.restSound,
+            countdownSound: sounds.countdownSound);
       }
     }
 
-    if (iteration < timer.timeSettings.restarts) {
-      addInterval(
-        id: Uuid().v4(),
-        name: timer.timeSettings.breakTime > 0 ? "Break" : "Rest",
-        time: timer.timeSettings.breakTime > 0
-            ? timer.timeSettings.breakTime
-            : timer.timeSettings.restTime,
-        startSound: timer.timeSettings.breakTime > 0
-            ? timer.soundSettings.breakSound
-            : timer.soundSettings.restSound,
-        countdownSound: timer.soundSettings.countdownSound,
-      );
+    if (iteration < times.restarts) {
+      final bool hasBreak = times.breakTime > 0;
+      add(
+          IntervalInfo(
+              kind: IntervalKind.setBreak,
+              seconds: hasBreak ? times.breakTime : times.restTime,
+              serie: serie),
+          name: hasBreak ? "Break" : "Rest",
+          startSound: hasBreak ? sounds.breakSound : sounds.restSound,
+          countdownSound: sounds.countdownSound);
     }
   }
 
-  addInterval(
-    id: Uuid().v4(),
-    name: "Cooldown",
-    time: timer.timeSettings.cooldownTime,
-    startSound: timer.soundSettings.restSound,
-    countdownSound: timer.soundSettings.countdownSound,
-  );
+  add(IntervalInfo(kind: IntervalKind.cooldown, seconds: times.cooldownTime),
+      name: "Cooldown",
+      startSound: sounds.restSound,
+      countdownSound: sounds.countdownSound);
 
-  if (intervals.isNotEmpty) {
-    intervals.last.endSound = timer.soundSettings.endSound;
+  if (plan.isNotEmpty) {
+    plan.last.interval.endSound = sounds.endSound;
   }
 
-  return intervals;
+  return plan;
+}
+
+List<IntervalType> generateIntervalsFromTimer(TimerType timer,
+    {bool singleIteration = false}) {
+  return generateIntervalPlan(timer, singleIteration: singleIteration)
+      .map((p) => p.interval)
+      .toList();
+}
+
+/// Descriptions for [intervals], which must come from
+/// generateIntervalsFromTimer([timer]). If they do not match (should not
+/// happen), falls back to guessing from the interval names.
+List<IntervalInfo> describeIntervals(
+    TimerType timer, List<IntervalType> intervals) {
+  final plan = generateIntervalPlan(timer);
+  if (plan.length == intervals.length) {
+    return plan.map((p) => p.info).toList();
+  }
+
+  const nonWork = ["rest", "get ready", "warmup", "cooldown", "break", "pause"];
+  final perSet = timer.activeIntervals > 0 ? timer.activeIntervals : 1;
+  int workCount = 0;
+  return intervals.map((interval) {
+    if (nonWork.contains(interval.name.toLowerCase())) {
+      return IntervalInfo(kind: IntervalKind.rest, seconds: interval.time);
+    }
+    final info = IntervalInfo(
+      kind: IntervalKind.work,
+      seconds: interval.time,
+      serie: workCount ~/ perSet + 1,
+      tanda: workCount % perSet + 1,
+    );
+    workCount++;
+    return info;
+  }).toList();
 }
 
 Future<List<IntervalDisplayModel>> generateIntervalDisplaysForTimer(
     TimerType timer,
     {bool singleIteration = false}) async {
-  List<IntervalType> intervals =
-      generateIntervalsFromTimer(timer, singleIteration: singleIteration);
+  final plan = generateIntervalPlan(timer, singleIteration: singleIteration);
+  final List<IntervalDisplayModel> items = [];
+  final bool showMinutes = timer.showMinutes == 1;
 
-  final exclude = ["Rest", "Get Ready", "Warmup", "Cooldown", "Break"];
+  for (final p in plan) {
+    final info = p.info;
 
-  int activeIndex = 0;
-
-  return intervals.map((interval) {
-    bool isActive = !exclude.contains(interval.name);
-
-    if (isActive) {
-      activeIndex++;
+    // Asymmetric work interval: one editable header (exercise name, total
+    // time) before its parts.
+    if (info.kind == IntervalKind.part && info.part == 1) {
+      items.add(IntervalDisplayModel(
+        index: -1,
+        activeIndex: info.tanda,
+        name: timer.activities.isEmpty ||
+                info.tanda > timer.activities.length
+            ? "Work"
+            : timer.activities[info.tanda - 1],
+        seconds: timer.timeSettings.workTime,
+        showMinutes: showMinutes,
+      ));
     }
 
-    return IntervalDisplayModel(
-      index: interval.intervalIndex,
-      activeIndex: isActive ? activeIndex : 0,
-      name: interval.name,
-      seconds: interval.time,
-      showMinutes: timer.showMinutes == 1,
-    );
-  }).toList();
+    final bool isPart =
+        info.kind == IntervalKind.part || info.kind == IntervalKind.partPause;
+    items.add(IntervalDisplayModel(
+      index: p.interval.intervalIndex,
+      activeIndex: info.kind == IntervalKind.work ? info.tanda : 0,
+      name: info.kind == IntervalKind.part
+          ? (info.partName.isNotEmpty ? info.partName : "Parte ${info.part}")
+          : p.interval.name,
+      seconds: p.interval.time,
+      showMinutes: showMinutes,
+      isPart: isPart,
+      endsSet: info.kind == IntervalKind.setBreak,
+    ));
+  }
+  return items;
 }
 
 Color getIntervalColor(String name) {
@@ -157,6 +245,8 @@ Color getIntervalColor(String name) {
       return Colors.blue;
     case 'break':
       return Colors.teal;
+    case 'pause':
+      return Colors.deepOrange;
     default:
       return Colors.green; // fallback color
   }

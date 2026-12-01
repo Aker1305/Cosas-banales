@@ -48,16 +48,8 @@ class EditorTab extends StatelessWidget {
 
               final interval = items[index];
 
-              final isBreak = interval.name.toLowerCase() == "break";
-
-              final isRestAfterLastActive =
-                  interval.name.toLowerCase() == "rest" &&
-                      index > 0 &&
-                      items[index - 1].activeIndex ==
-                          items
-                              .map((e) => e.activeIndex)
-                              .where((i) => i > 0)
-                              .fold<int>(0, (a, b) => a > b ? a : b);
+              // Break (or rest) between series: show "Repetir N veces".
+              final endsSet = interval.endsSet;
 
               // Build the normal tile
               final tile = IntervalListTile(
@@ -81,7 +73,7 @@ class EditorTab extends StatelessWidget {
               );
 
               // If this interval completes the sequence, show both
-              if (isBreak || isRestAfterLastActive) {
+              if (endsSet) {
                 return Column(
                   children: [
                     tile, // original Break/Rest

@@ -1,0 +1,1842 @@
+From 46b0b74cdd1d97a569b2e38522028fa17405a0f4 Mon Sep 17 00:00:00 2001
+From: aker1305 <aker1305@gmail.com>
+Date: Tue, 1 Dec 2026 05:20:01 +0000
+Subject: [PATCH 7/7] =?UTF-8?q?Add=20optional=20asymmetric=20work=20interv?=
+ =?UTF-8?q?als=20("serie=20asim=C3=A9trica")?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Per-timer option, off by default. Each work interval ("tanda") is split
+into consecutive parts (e.g. 30/20/10 s), each with an optional name:
+
+- The work time is the total; if the parts add up to less, the rest is
+  added as a last part. Saving is refused if they add up to more.
+- Optional pause between parts (extra time, not part of the total).
+- Voice: first part announces serie/tanda, then "<name>, 30 segundos"
+  or "Parte 2 de 3, 20 segundos".
+- Run screen shows "2 de 4 · parte 1/3"; editor shows the parts indented
+  under each work interval; home card shows "Serie asimétrica - 30/20/10 s".
+
+Intervals now carry a description (kind, serie, tanda, part) built with
+them, so lists and voice no longer guess the type from interval names
+(a part or exercise named "Rest" is still work).
+
+Storage: TimerTable.asymmetric (JSON), database version 9; existing
+timers load with the mode off. Included in export/import JSON.
+
+Also translates the remaining "Optional, # of restarts" subtitle.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01X5W6dQ9ZgyihWUfbUDrb4L
+---
+ lib/core/db/database.dart                     |   2 +-
+ lib/core/db/migrations/migration_8.dart       |  13 +
+ lib/core/db/migrations/migration_index.dart   |   1 +
+ lib/core/db/tables.dart                       |   3 +-
+ lib/core/models/asymmetric_settings.dart      | 107 +++++++
+ lib/core/models/interval_display_model.dart   |  10 +
+ lib/core/models/interval_info.dart            |  56 ++++
+ lib/core/models/timer_type.dart               |  17 +-
+ .../timer_creation_provider.dart              |   9 +
+ lib/core/utils/display_names.dart             |   1 +
+ lib/core/utils/interval_calculation.dart      | 296 ++++++++++++------
+ lib/features/edit_timer/ui/edit_timer.dart    |  11 +
+ .../widgets/tabs/editor_tab/editor_tab.dart   |  14 +-
+ .../widgets/interval_list_tile.dart           |   3 +-
+ .../tabs/general_tab/asymmetric_section.dart  | 225 +++++++++++++
+ .../widgets/tabs/general_tab/general_tab.dart |   7 +-
+ .../reorder_timers/ui/widgets/tile.dart       |   4 +
+ .../run_timer/voice/voice_announcements.dart  |  96 +++---
+ .../widgets/functions/functions.dart          |  49 +--
+ .../widgets/models/timer_list_tile_model.dart |  11 +-
+ lib/features/run_timer/workout.dart           |  17 +-
+ test/asymmetric_section_test.dart             |  81 +++++
+ test/migration_9_test.dart                    |  53 ++++
+ test/voice_announcements_test.dart            | 222 ++++++++++---
+ 24 files changed, 1059 insertions(+), 249 deletions(-)
+ create mode 100644 lib/core/models/asymmetric_settings.dart
+ create mode 100644 lib/core/models/interval_info.dart
+ create mode 100644 lib/features/edit_timer/ui/widgets/tabs/general_tab/asymmetric_section.dart
+ create mode 100644 test/asymmetric_section_test.dart
+ create mode 100644 test/migration_9_test.dart
+
+diff --git a/lib/core/db/database.dart b/lib/core/db/database.dart
+index 5fae3be..3ff926b 100644
+--- a/lib/core/db/database.dart
++++ b/lib/core/db/database.dart
+@@ -6,7 +6,7 @@ import 'package:openhiit/core/db/tables.dart';
+ import 'package:path/path.dart';
+ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+ 
+-int databaseVersion = 8; // Current database version
++int databaseVersion = 9; // Current database version
+ 
+ class DatabaseManager {
+   static const String _databaseName = "core1.db";
+diff --git a/lib/core/db/migrations/migration_8.dart b/lib/core/db/migrations/migration_8.dart
+index 69cd86f..9f91acf 100644
+--- a/lib/core/db/migrations/migration_8.dart
++++ b/lib/core/db/migrations/migration_8.dart
+@@ -10,3 +10,16 @@ Future<void> migration8(Database db) async {
+   await db
+       .execute("ALTER TABLE SoundSettingsTable ADD COLUMN breakSound TEXT;");
+ }
++
++/// OpenHIIT ES: optional asymmetric work intervals ("serie asimétrica").
++/// Existing timers get NULL, which means the mode is off.
++Future<void> migration9(Database db) async {
++  Log.debug("Running migration 9: Adding asymmetric column to TimerTable");
++  final tables = await db.rawQuery(
++      "SELECT name FROM sqlite_master WHERE type='table' AND name='TimerTable';");
++  // Very old databases get TimerTable created later, already with the column.
++  if (tables.isEmpty) return;
++  final columns = await db.rawQuery("PRAGMA table_info(TimerTable);");
++  if (columns.any((c) => c['name'] == 'asymmetric')) return;
++  await db.execute("ALTER TABLE TimerTable ADD COLUMN asymmetric TEXT;");
++}
+diff --git a/lib/core/db/migrations/migration_index.dart b/lib/core/db/migrations/migration_index.dart
+index 8507516..34cebc0 100644
+--- a/lib/core/db/migrations/migration_index.dart
++++ b/lib/core/db/migrations/migration_index.dart
+@@ -12,4 +12,5 @@ final Map<int, Future<void> Function(Database db)> migrations = {
+   6: migration6,
+   7: migration7,
+   8: migration8,
++  9: migration9,
+ };
+diff --git a/lib/core/db/tables.dart b/lib/core/db/tables.dart
+index 14bff6c..3adcc47 100644
+--- a/lib/core/db/tables.dart
++++ b/lib/core/db/tables.dart
+@@ -55,7 +55,8 @@ const createTimerTableQuery = '''
+         activeIntervals INTEGER,
+         activities TEXT,
+         showMinutes INTEGER,
+-        color INTEGER
++        color INTEGER,
++        asymmetric TEXT
+       )
+     ''';
+ 
+diff --git a/lib/core/models/asymmetric_settings.dart b/lib/core/models/asymmetric_settings.dart
+new file mode 100644
+index 0000000..0e3721b
+--- /dev/null
++++ b/lib/core/models/asymmetric_settings.dart
+@@ -0,0 +1,107 @@
++import 'dart:convert';
++
++/// One part of an asymmetric work interval ("tanda"), e.g. "Sprint, 30 s".
++class AsymmetricPart {
++  final String name;
++  final int seconds;
++
++  const AsymmetricPart({this.name = "", required this.seconds});
++
++  Map<String, dynamic> toJson() => {'name': name, 'seconds': seconds};
++
++  factory AsymmetricPart.fromJson(Map<String, dynamic> json) => AsymmetricPart(
++        name: (json['name'] ?? "").toString(),
++        seconds: json['seconds'] is int ? json['seconds'] : 0,
++      );
++}
++
++/// Optional "serie asimétrica" mode: each work interval is split into
++/// consecutive parts with their own duration, optionally separated by a
++/// short pause.
++///
++/// The work time of the timer is the total of the parts. If the parts add
++/// up to less, the remaining time is added as one last part. Pauses between
++/// parts are extra time, not part of that total.
++class AsymmetricSettings {
++  final bool enabled;
++  final List<AsymmetricPart> parts;
++  final int pauseSeconds;
++
++  const AsymmetricSettings({
++    this.enabled = false,
++    this.parts = const [],
++    this.pauseSeconds = 0,
++  });
++
++  static const AsymmetricSettings disabled = AsymmetricSettings();
++
++  AsymmetricSettings copyWith({
++    bool? enabled,
++    List<AsymmetricPart>? parts,
++    int? pauseSeconds,
++  }) =>
++      AsymmetricSettings(
++        enabled: enabled ?? this.enabled,
++        parts: parts ?? this.parts,
++        pauseSeconds: pauseSeconds ?? this.pauseSeconds,
++      );
++
++  /// Sum of the parts entered by the user (ignoring empty ones).
++  int get partsSeconds =>
++      parts.where((p) => p.seconds > 0).fold(0, (a, p) => a + p.seconds);
++
++  /// Whether the mode actually changes the intervals.
++  bool get isActive => enabled && partsSeconds > 0;
++
++  /// True when the parts add up to more than [workTime].
++  bool exceeds(int workTime) => isActive && partsSeconds > workTime;
++
++  /// The parts used for one work interval of [workTime] seconds, including
++  /// the automatic last part with the remaining time.
++  List<AsymmetricPart> effectiveParts(int workTime) {
++    final result = parts.where((p) => p.seconds > 0).toList();
++    final remaining = workTime - partsSeconds;
++    if (remaining > 0) {
++      result.add(AsymmetricPart(seconds: remaining));
++    }
++    return result;
++  }
++
++  Map<String, dynamic> toJson() => {
++        'enabled': enabled,
++        'parts': parts.map((p) => p.toJson()).toList(),
++        'pauseSeconds': pauseSeconds,
++      };
++
++  factory AsymmetricSettings.fromJson(Map<String, dynamic> json) {
++    final rawParts = json['parts'];
++    return AsymmetricSettings(
++      enabled: json['enabled'] == true,
++      parts: rawParts is List
++          ? rawParts
++              .whereType<Map>()
++              .map((p) => AsymmetricPart.fromJson(Map<String, dynamic>.from(p)))
++              .toList()
++          : const [],
++      pauseSeconds: json['pauseSeconds'] is int ? json['pauseSeconds'] : 0,
++    );
++  }
++
++  /// Database column value (TEXT). Null or invalid means disabled.
++  String encode() => jsonEncode(toJson());
++
++  static AsymmetricSettings decode(Object? value) {
++    if (value is Map) {
++      return AsymmetricSettings.fromJson(Map<String, dynamic>.from(value));
++    }
++    if (value is String && value.isNotEmpty) {
++      try {
++        return AsymmetricSettings.fromJson(
++            Map<String, dynamic>.from(jsonDecode(value) as Map));
++      } catch (_) {
++        return disabled;
++      }
++    }
++    return disabled;
++  }
++}
+diff --git a/lib/core/models/interval_display_model.dart b/lib/core/models/interval_display_model.dart
+index b3706fd..eacdecc 100644
+--- a/lib/core/models/interval_display_model.dart
++++ b/lib/core/models/interval_display_model.dart
+@@ -1,15 +1,25 @@
+ class IntervalDisplayModel {
+   final int index;
++
++  /// Work interval number (tanda) when the name is editable, otherwise 0.
+   final int activeIndex;
+   final String name;
+   final int seconds;
+   final bool showMinutes;
+ 
++  /// Part (or pause between parts) of an asymmetric work interval.
++  final bool isPart;
++
++  /// Last interval of a serie (break or rest between series).
++  final bool endsSet;
++
+   IntervalDisplayModel({
+     required this.index,
+     required this.activeIndex,
+     required this.name,
+     required this.seconds,
+     this.showMinutes = false,
++    this.isPart = false,
++    this.endsSet = false,
+   });
+ }
+diff --git a/lib/core/models/interval_info.dart b/lib/core/models/interval_info.dart
+new file mode 100644
+index 0000000..989bb26
+--- /dev/null
++++ b/lib/core/models/interval_info.dart
+@@ -0,0 +1,56 @@
++import 'package:background_hiit_timer/models/interval_type.dart';
++
++/// What an interval is, independent of its (user editable) name.
++enum IntervalKind {
++  getReady,
++  warmup,
++
++  /// A whole work interval ("tanda").
++  work,
++
++  /// One part of an asymmetric work interval.
++  part,
++
++  /// Pause between two parts of an asymmetric work interval.
++  partPause,
++
++  /// Rest between work intervals.
++  rest,
++
++  /// Break (or rest) between two series.
++  setBreak,
++  cooldown,
++}
++
++/// Position of an interval in the workout. Serie, tanda and part numbers
++/// start at 1; 0 means "not applicable".
++class IntervalInfo {
++  final IntervalKind kind;
++  final int serie;
++  final int tanda;
++  final int part;
++  final int partCount;
++  final String partName;
++  final int seconds;
++
++  const IntervalInfo({
++    required this.kind,
++    required this.seconds,
++    this.serie = 0,
++    this.tanda = 0,
++    this.part = 0,
++    this.partCount = 0,
++    this.partName = "",
++  });
++
++  /// Work time: a normal work interval or a part of an asymmetric one.
++  bool get isWork => kind == IntervalKind.work || kind == IntervalKind.part;
++}
++
++/// An interval for the timer service plus its description.
++class PlannedInterval {
++  final IntervalType interval;
++  final IntervalInfo info;
++
++  const PlannedInterval(this.interval, this.info);
++}
+diff --git a/lib/core/models/timer_type.dart b/lib/core/models/timer_type.dart
+index de0abb0..e608329 100644
+--- a/lib/core/models/timer_type.dart
++++ b/lib/core/models/timer_type.dart
+@@ -1,5 +1,6 @@
+ import 'dart:convert';
+ 
++import 'package:openhiit/core/models/asymmetric_settings.dart';
+ import 'package:openhiit/core/models/timer_sound_settings.dart';
+ import 'package:openhiit/core/models/timer_time_settings.dart';
+ import 'package:uuid/uuid.dart';
+@@ -16,6 +17,7 @@ class TimerType {
+   int color;
+   TimerTimeSettings timeSettings;
+   TimerSoundSettings soundSettings;
++  AsymmetricSettings asymmetric;
+ 
+   TimerType({
+     required this.id,
+@@ -29,6 +31,7 @@ class TimerType {
+     this.activities = const [],
+     this.showMinutes = 0,
+     this.color = 4280391411, // blue
++    this.asymmetric = AsymmetricSettings.disabled,
+   });
+ 
+   TimerType.empty()
+@@ -42,7 +45,8 @@ class TimerType {
+         activeIntervals = 0,
+         activities = [],
+         showMinutes = 0,
+-        color = 4280391411; // blue
++        color = 4280391411, // blue
++        asymmetric = AsymmetricSettings.disabled;
+ 
+   TimerType copy() {
+     return TimerType(
+@@ -57,6 +61,7 @@ class TimerType {
+       activities: activities,
+       showMinutes: showMinutes,
+       color: color,
++      asymmetric: asymmetric,
+     );
+   }
+ 
+@@ -75,6 +80,7 @@ class TimerType {
+       activities: activities,
+       showMinutes: showMinutes,
+       color: color,
++      asymmetric: asymmetric,
+     );
+   }
+ 
+@@ -89,6 +95,7 @@ class TimerType {
+       'activities': jsonEncode(activities),
+       'showMinutes': showMinutes,
+       'color': color,
++      'asymmetric': asymmetric.encode(),
+     };
+   }
+ 
+@@ -105,7 +112,8 @@ class TimerType {
+             ? List<String>.from(jsonDecode(map['activities']))
+             : [],
+         showMinutes = map['showMinutes'] ?? 0,
+-        color = map['color'] ?? 4280391411;
++        color = map['color'] ?? 4280391411,
++        asymmetric = AsymmetricSettings.decode(map['asymmetric']);
+ 
+   TimerType copyWith(Map<String, dynamic> updates) {
+     return TimerType(
+@@ -128,6 +136,9 @@ class TimerType {
+       activities: updates['activities'] ?? activities,
+       showMinutes: updates['showMinutes'] ?? showMinutes,
+       color: updates['color'] ?? color,
++      asymmetric: updates['asymmetric'] is AsymmetricSettings
++          ? updates['asymmetric']
++          : asymmetric,
+     );
+   }
+ 
+@@ -142,6 +153,7 @@ class TimerType {
+       'activities': activities,
+       'showMinutes': showMinutes,
+       'color': color,
++      'asymmetric': asymmetric.toJson(),
+       'timeSettings': timeSettings.toJson(),
+       'soundSettings': soundSettings.toJson(),
+     };
+@@ -163,6 +175,7 @@ class TimerType {
+           : [],
+       showMinutes: json['showMinutes'] ?? 0,
+       color: json['color'] ?? 4280391411,
++      asymmetric: AsymmetricSettings.decode(json['asymmetric']),
+       timeSettings: timeSettings is String
+           ? TimerTimeSettings.fromJson(
+               jsonDecode(timeSettings) as Map<String, dynamic>)
+diff --git a/lib/core/providers/timer_creation_provider/timer_creation_provider.dart b/lib/core/providers/timer_creation_provider/timer_creation_provider.dart
+index 12dea48..a59e1c5 100644
+--- a/lib/core/providers/timer_creation_provider/timer_creation_provider.dart
++++ b/lib/core/providers/timer_creation_provider/timer_creation_provider.dart
+@@ -1,4 +1,5 @@
+ import 'package:flutter/material.dart';
++import 'package:openhiit/core/models/asymmetric_settings.dart';
+ import 'package:openhiit/core/models/timer_type.dart';
+ import 'package:uuid/uuid.dart';
+ 
+@@ -72,6 +73,14 @@ class TimerCreationProvider extends ChangeNotifier {
+     notifyListeners();
+   }
+ 
++  void setAsymmetric(AsymmetricSettings asymmetric) {
++    _timer = _timer.copyWith({
++      'asymmetric': asymmetric,
++    });
++    _isEdited = true;
++    notifyListeners();
++  }
++
+   void setTotalTime(int totalTime) {
+     _timer = _timer.copyWith({
+       'totalTime': totalTime,
+diff --git a/lib/core/utils/display_names.dart b/lib/core/utils/display_names.dart
+index 5b131dd..a3bb5c5 100644
+--- a/lib/core/utils/display_names.dart
++++ b/lib/core/utils/display_names.dart
+@@ -10,6 +10,7 @@ const Map<String, String> _intervalDisplayNames = {
+   "warmup": "Calentamiento",
+   "cooldown": "Enfriamiento",
+   "break": "Descanso largo",
++  "pause": "Pausa",
+ };
+ 
+ /// Returns the Spanish label for a built-in interval name, or [name]
+diff --git a/lib/core/utils/interval_calculation.dart b/lib/core/utils/interval_calculation.dart
+index 8fd1961..4f62b0d 100644
+--- a/lib/core/utils/interval_calculation.dart
++++ b/lib/core/utils/interval_calculation.dart
+@@ -1,150 +1,238 @@
+ import 'package:background_hiit_timer/models/interval_type.dart';
+ import 'package:openhiit/core/models/interval_display_model.dart';
++import 'package:openhiit/core/models/interval_info.dart';
+ import 'package:openhiit/core/models/timer_type.dart';
+ import 'package:flutter/material.dart';
+ import 'package:uuid/uuid.dart';
+ 
+-List<IntervalType> generateIntervalsFromTimer(TimerType timer,
++/// Internal name of the pause between parts of an asymmetric work interval.
++/// Like "Rest" or "Break" it is a key, shown in Spanish via
++/// displayIntervalName().
++const String partPauseIntervalName = "Pause";
++
++/// Default (untranslated) names of a work interval without exercise name.
++const List<String> _defaultWorkNames = ["", "work", "trabajo"];
++
++/// Builds every interval of [timer] in order, each with its description.
++List<PlannedInterval> generateIntervalPlan(TimerType timer,
+     {bool singleIteration = false}) {
+-  List<IntervalType> intervals = [];
++  final List<PlannedInterval> plan = [];
+   int idx = 0;
+-
+-  void addInterval({
+-    required String id,
+-    required String name,
+-    required int time,
+-    required String startSound,
+-    String countdownSound = "",
+-    String halfwaySound = "",
+-    String endSound = "",
+-  }) {
+-    if (time > 0) {
+-      intervals.add(IntervalType(
+-        id: id,
++  final sounds = timer.soundSettings;
++  final times = timer.timeSettings;
++
++  void add(IntervalInfo info,
++      {required String name,
++      required String startSound,
++      String countdownSound = "",
++      String halfwaySound = ""}) {
++    if (info.seconds <= 0) return;
++    plan.add(PlannedInterval(
++      IntervalType(
++        id: Uuid().v4(),
+         workoutId: timer.id,
+-        time: time,
++        time: info.seconds,
+         name: name,
+         color: timer.color,
+         intervalIndex: idx++,
+         startSound: startSound,
+         countdownSound: countdownSound,
+         halfwaySound: halfwaySound,
+-        endSound: endSound,
+-      ));
+-    }
++        endSound: "",
++      ),
++      info,
++    ));
+   }
+ 
+-  addInterval(
+-    id: Uuid().v4(),
+-    name: "Get Ready",
+-    time: timer.timeSettings.getReadyTime,
+-    startSound: "",
+-    countdownSound: timer.soundSettings.countdownSound,
+-  );
+-
+-  addInterval(
+-    id: Uuid().v4(),
+-    name: "Warmup",
+-    time: timer.timeSettings.warmupTime,
+-    startSound: timer.soundSettings.workSound,
+-    countdownSound: timer.soundSettings.countdownSound,
+-  );
+-
+-  if (timer.timeSettings.warmupTime > 0) {
+-    addInterval(
+-      id: Uuid().v4(),
+-      name: "Rest",
+-      time: timer.timeSettings.restTime,
+-      startSound: timer.soundSettings.restSound,
+-      countdownSound: timer.soundSettings.countdownSound,
+-    );
++  add(IntervalInfo(kind: IntervalKind.getReady, seconds: times.getReadyTime),
++      name: "Get Ready", startSound: "", countdownSound: sounds.countdownSound);
++
++  add(IntervalInfo(kind: IntervalKind.warmup, seconds: times.warmupTime),
++      name: "Warmup",
++      startSound: sounds.workSound,
++      countdownSound: sounds.countdownSound);
++
++  if (times.warmupTime > 0) {
++    add(IntervalInfo(kind: IntervalKind.rest, seconds: times.restTime),
++        name: "Rest",
++        startSound: sounds.restSound,
++        countdownSound: sounds.countdownSound);
+   }
+ 
+-  int iterations = (timer.timeSettings.restarts > 0 && !singleIteration)
+-      ? timer.timeSettings.restarts + 1
+-      : 1;
++  final int iterations =
++      (times.restarts > 0 && !singleIteration) ? times.restarts + 1 : 1;
++  final asym = timer.asymmetric;
++  final parts =
++      asym.isActive ? asym.effectiveParts(times.workTime) : const [];
+ 
+   for (int iteration = 0; iteration < iterations; iteration++) {
++    final int serie = iteration + 1;
+     for (int i = 0; i < timer.activeIntervals; i++) {
+-      addInterval(
+-        id: Uuid().v4(),
+-        name: timer.activities.isEmpty || i >= timer.activities.length
+-            ? "Work"
+-            : timer.activities[i],
+-        time: timer.timeSettings.workTime,
+-        startSound: timer.soundSettings.workSound,
+-        countdownSound: timer.soundSettings.countdownSound,
+-        halfwaySound: timer.soundSettings.halfwaySound,
+-      );
++      final int tanda = i + 1;
++      final String activity =
++          timer.activities.isEmpty || i >= timer.activities.length
++              ? "Work"
++              : timer.activities[i];
++
++      if (parts.isEmpty) {
++        add(
++            IntervalInfo(
++                kind: IntervalKind.work,
++                seconds: times.workTime,
++                serie: serie,
++                tanda: tanda),
++            name: activity,
++            startSound: sounds.workSound,
++            countdownSound: sounds.countdownSound,
++            halfwaySound: sounds.halfwaySound);
++      } else {
++        for (int k = 0; k < parts.length; k++) {
++          if (k > 0) {
++            add(
++                IntervalInfo(
++                    kind: IntervalKind.partPause,
++                    seconds: asym.pauseSeconds,
++                    serie: serie,
++                    tanda: tanda),
++                name: partPauseIntervalName,
++                startSound: sounds.restSound,
++                countdownSound: sounds.countdownSound);
++          }
++          final String partLabel = parts[k].name.trim().isNotEmpty
++              ? parts[k].name.trim()
++              : "Parte ${k + 1}";
++          final bool defaultActivity =
++              _defaultWorkNames.contains(activity.trim().toLowerCase());
++          add(
++              IntervalInfo(
++                  kind: IntervalKind.part,
++                  seconds: parts[k].seconds,
++                  serie: serie,
++                  tanda: tanda,
++                  part: k + 1,
++                  partCount: parts.length,
++                  partName: parts[k].name.trim()),
++              name: defaultActivity ? partLabel : "$activity · $partLabel",
++              startSound: sounds.workSound,
++              countdownSound: sounds.countdownSound);
++        }
++      }
+ 
+       if (i < timer.activeIntervals - 1) {
+-        addInterval(
+-          id: Uuid().v4(),
+-          name: "Rest",
+-          time: timer.timeSettings.restTime,
+-          startSound: timer.soundSettings.restSound,
+-          countdownSound: timer.soundSettings.countdownSound,
+-        );
++        add(
++            IntervalInfo(
++                kind: IntervalKind.rest,
++                seconds: times.restTime,
++                serie: serie,
++                tanda: tanda),
++            name: "Rest",
++            startSound: sounds.restSound,
++            countdownSound: sounds.countdownSound);
+       }
+     }
+ 
+-    if (iteration < timer.timeSettings.restarts) {
+-      addInterval(
+-        id: Uuid().v4(),
+-        name: timer.timeSettings.breakTime > 0 ? "Break" : "Rest",
+-        time: timer.timeSettings.breakTime > 0
+-            ? timer.timeSettings.breakTime
+-            : timer.timeSettings.restTime,
+-        startSound: timer.timeSettings.breakTime > 0
+-            ? timer.soundSettings.breakSound
+-            : timer.soundSettings.restSound,
+-        countdownSound: timer.soundSettings.countdownSound,
+-      );
++    if (iteration < times.restarts) {
++      final bool hasBreak = times.breakTime > 0;
++      add(
++          IntervalInfo(
++              kind: IntervalKind.setBreak,
++              seconds: hasBreak ? times.breakTime : times.restTime,
++              serie: serie),
++          name: hasBreak ? "Break" : "Rest",
++          startSound: hasBreak ? sounds.breakSound : sounds.restSound,
++          countdownSound: sounds.countdownSound);
+     }
+   }
+ 
+-  addInterval(
+-    id: Uuid().v4(),
+-    name: "Cooldown",
+-    time: timer.timeSettings.cooldownTime,
+-    startSound: timer.soundSettings.restSound,
+-    countdownSound: timer.soundSettings.countdownSound,
+-  );
++  add(IntervalInfo(kind: IntervalKind.cooldown, seconds: times.cooldownTime),
++      name: "Cooldown",
++      startSound: sounds.restSound,
++      countdownSound: sounds.countdownSound);
+ 
+-  if (intervals.isNotEmpty) {
+-    intervals.last.endSound = timer.soundSettings.endSound;
++  if (plan.isNotEmpty) {
++    plan.last.interval.endSound = sounds.endSound;
+   }
+ 
+-  return intervals;
++  return plan;
+ }
+ 
+-Future<List<IntervalDisplayModel>> generateIntervalDisplaysForTimer(
+-    TimerType timer,
+-    {bool singleIteration = false}) async {
+-  List<IntervalType> intervals =
+-      generateIntervalsFromTimer(timer, singleIteration: singleIteration);
+-
+-  final exclude = ["Rest", "Get Ready", "Warmup", "Cooldown", "Break"];
++List<IntervalType> generateIntervalsFromTimer(TimerType timer,
++    {bool singleIteration = false}) {
++  return generateIntervalPlan(timer, singleIteration: singleIteration)
++      .map((p) => p.interval)
++      .toList();
++}
+ 
+-  int activeIndex = 0;
++/// Descriptions for [intervals], which must come from
++/// generateIntervalsFromTimer([timer]). If they do not match (should not
++/// happen), falls back to guessing from the interval names.
++List<IntervalInfo> describeIntervals(
++    TimerType timer, List<IntervalType> intervals) {
++  final plan = generateIntervalPlan(timer);
++  if (plan.length == intervals.length) {
++    return plan.map((p) => p.info).toList();
++  }
+ 
++  const nonWork = ["rest", "get ready", "warmup", "cooldown", "break", "pause"];
++  final perSet = timer.activeIntervals > 0 ? timer.activeIntervals : 1;
++  int workCount = 0;
+   return intervals.map((interval) {
+-    bool isActive = !exclude.contains(interval.name);
+-
+-    if (isActive) {
+-      activeIndex++;
++    if (nonWork.contains(interval.name.toLowerCase())) {
++      return IntervalInfo(kind: IntervalKind.rest, seconds: interval.time);
+     }
+-
+-    return IntervalDisplayModel(
+-      index: interval.intervalIndex,
+-      activeIndex: isActive ? activeIndex : 0,
+-      name: interval.name,
++    final info = IntervalInfo(
++      kind: IntervalKind.work,
+       seconds: interval.time,
+-      showMinutes: timer.showMinutes == 1,
++      serie: workCount ~/ perSet + 1,
++      tanda: workCount % perSet + 1,
+     );
++    workCount++;
++    return info;
+   }).toList();
+ }
+ 
++Future<List<IntervalDisplayModel>> generateIntervalDisplaysForTimer(
++    TimerType timer,
++    {bool singleIteration = false}) async {
++  final plan = generateIntervalPlan(timer, singleIteration: singleIteration);
++  final List<IntervalDisplayModel> items = [];
++  final bool showMinutes = timer.showMinutes == 1;
++
++  for (final p in plan) {
++    final info = p.info;
++
++    // Asymmetric work interval: one editable header (exercise name, total
++    // time) before its parts.
++    if (info.kind == IntervalKind.part && info.part == 1) {
++      items.add(IntervalDisplayModel(
++        index: -1,
++        activeIndex: info.tanda,
++        name: timer.activities.isEmpty ||
++                info.tanda > timer.activities.length
++            ? "Work"
++            : timer.activities[info.tanda - 1],
++        seconds: timer.timeSettings.workTime,
++        showMinutes: showMinutes,
++      ));
++    }
++
++    final bool isPart =
++        info.kind == IntervalKind.part || info.kind == IntervalKind.partPause;
++    items.add(IntervalDisplayModel(
++      index: p.interval.intervalIndex,
++      activeIndex: info.kind == IntervalKind.work ? info.tanda : 0,
++      name: info.kind == IntervalKind.part
++          ? (info.partName.isNotEmpty ? info.partName : "Parte ${info.part}")
++          : p.interval.name,
++      seconds: p.interval.time,
++      showMinutes: showMinutes,
++      isPart: isPart,
++      endsSet: info.kind == IntervalKind.setBreak,
++    ));
++  }
++  return items;
++}
++
+ Color getIntervalColor(String name) {
+   switch (name.toLowerCase()) {
+     case 'rest':
+@@ -157,6 +245,8 @@ Color getIntervalColor(String name) {
+       return Colors.blue;
+     case 'break':
+       return Colors.teal;
++    case 'pause':
++      return Colors.deepOrange;
+     default:
+       return Colors.green; // fallback color
+   }
+diff --git a/lib/features/edit_timer/ui/edit_timer.dart b/lib/features/edit_timer/ui/edit_timer.dart
+index ab9a824..927a2a1 100644
+--- a/lib/features/edit_timer/ui/edit_timer.dart
++++ b/lib/features/edit_timer/ui/edit_timer.dart
+@@ -202,6 +202,17 @@ class _EditTimerState extends State<EditTimer> with TickerProviderStateMixin {
+       return;
+     }
+ 
++    if (timerCreation.timer.asymmetric
++        .exceeds(timerCreation.timer.timeSettings.workTime)) {
++      Log.warning('asymmetric parts exceed work time.');
++      setButtonState(StartSaveState.save);
++      showErrorToast(
++        context,
++        'Las partes de la serie asimétrica suman más que el tiempo de trabajo.',
++      );
++      return;
++    }
++
+     timerCreation.setTotalTime(getTotalTime(intervals));
+ 
+     if (!isSaving) {
+diff --git a/lib/features/edit_timer/ui/widgets/tabs/editor_tab/editor_tab.dart b/lib/features/edit_timer/ui/widgets/tabs/editor_tab/editor_tab.dart
+index c8c2e17..b811d89 100644
+--- a/lib/features/edit_timer/ui/widgets/tabs/editor_tab/editor_tab.dart
++++ b/lib/features/edit_timer/ui/widgets/tabs/editor_tab/editor_tab.dart
+@@ -48,16 +48,8 @@ class EditorTab extends StatelessWidget {
+ 
+               final interval = items[index];
+ 
+-              final isBreak = interval.name.toLowerCase() == "break";
+-
+-              final isRestAfterLastActive =
+-                  interval.name.toLowerCase() == "rest" &&
+-                      index > 0 &&
+-                      items[index - 1].activeIndex ==
+-                          items
+-                              .map((e) => e.activeIndex)
+-                              .where((i) => i > 0)
+-                              .fold<int>(0, (a, b) => a > b ? a : b);
++              // Break (or rest) between series: show "Repetir N veces".
++              final endsSet = interval.endsSet;
+ 
+               // Build the normal tile
+               final tile = IntervalListTile(
+@@ -81,7 +73,7 @@ class EditorTab extends StatelessWidget {
+               );
+ 
+               // If this interval completes the sequence, show both
+-              if (isBreak || isRestAfterLastActive) {
++              if (endsSet) {
+                 return Column(
+                   children: [
+                     tile, // original Break/Rest
+diff --git a/lib/features/edit_timer/ui/widgets/tabs/editor_tab/widgets/interval_list_tile.dart b/lib/features/edit_timer/ui/widgets/tabs/editor_tab/widgets/interval_list_tile.dart
+index 93aa85a..cda84bc 100644
+--- a/lib/features/edit_timer/ui/widgets/tabs/editor_tab/widgets/interval_list_tile.dart
++++ b/lib/features/edit_timer/ui/widgets/tabs/editor_tab/widgets/interval_list_tile.dart
+@@ -27,7 +27,8 @@ class IntervalListTile extends StatelessWidget {
+     final isActive = interval.activeIndex != 0;
+ 
+     return Padding(
+-        padding: const EdgeInsets.all(5),
++        // Parts of an asymmetric work interval are indented under it.
++        padding: EdgeInsets.fromLTRB(interval.isPart ? 35 : 5, 5, 5, 5),
+         child: Container(
+           decoration: BoxDecoration(
+             color: backgroundColor, // background color of the tile
+diff --git a/lib/features/edit_timer/ui/widgets/tabs/general_tab/asymmetric_section.dart b/lib/features/edit_timer/ui/widgets/tabs/general_tab/asymmetric_section.dart
+new file mode 100644
+index 0000000..5aa1dd0
+--- /dev/null
++++ b/lib/features/edit_timer/ui/widgets/tabs/general_tab/asymmetric_section.dart
+@@ -0,0 +1,225 @@
++import 'package:flutter/material.dart';
++import 'package:flutter/services.dart';
++import 'package:openhiit/core/models/asymmetric_settings.dart';
++import 'package:openhiit/core/providers/timer_creation_provider/timer_creation_provider.dart';
++import 'package:openhiit/features/edit_timer/ui/widgets/start_save_toggle.dart';
++import 'package:provider/provider.dart';
++
++/// "Serie asimétrica" settings: split every work interval into parts.
++class AsymmetricSection extends StatefulWidget {
++  final ValueChanged<StartSaveState> onEdited;
++
++  const AsymmetricSection({super.key, required this.onEdited});
++
++  @override
++  State<AsymmetricSection> createState() => _AsymmetricSectionState();
++}
++
++class _PartRow {
++  final TextEditingController name;
++  final TextEditingController seconds;
++
++  _PartRow(String name, int seconds)
++      : name = TextEditingController(text: name),
++        seconds =
++            TextEditingController(text: seconds > 0 ? seconds.toString() : "");
++
++  void dispose() {
++    name.dispose();
++    seconds.dispose();
++  }
++}
++
++class _AsymmetricSectionState extends State<AsymmetricSection> {
++  bool _enabled = false;
++  final List<_PartRow> _rows = [];
++  final TextEditingController _pause = TextEditingController();
++
++  @override
++  void initState() {
++    super.initState();
++    final settings = context.read<TimerCreationProvider>().timer.asymmetric;
++    _enabled = settings.enabled;
++    for (final p in settings.parts) {
++      _rows.add(_PartRow(p.name, p.seconds));
++    }
++    if (settings.pauseSeconds > 0) {
++      _pause.text = settings.pauseSeconds.toString();
++    }
++  }
++
++  @override
++  void dispose() {
++    for (final r in _rows) {
++      r.dispose();
++    }
++    _pause.dispose();
++    super.dispose();
++  }
++
++  AsymmetricSettings _current() => AsymmetricSettings(
++        enabled: _enabled,
++        parts: _rows
++            .map((r) => AsymmetricPart(
++                  name: r.name.text.trim(),
++                  seconds: int.tryParse(r.seconds.text) ?? 0,
++                ))
++            .toList(),
++        pauseSeconds: int.tryParse(_pause.text) ?? 0,
++      );
++
++  void _save() {
++    context.read<TimerCreationProvider>().setAsymmetric(_current());
++    widget.onEdited(StartSaveState.save);
++  }
++
++  void _toggle(bool value) {
++    setState(() {
++      _enabled = value;
++      // Start with three empty parts the first time.
++      if (value && _rows.isEmpty) {
++        _rows.addAll([_PartRow("", 0), _PartRow("", 0), _PartRow("", 0)]);
++      }
++    });
++    _save();
++  }
++
++  void _addPart() {
++    setState(() => _rows.add(_PartRow("", 0)));
++    _save();
++  }
++
++  void _removePart(int index) {
++    setState(() => _rows.removeAt(index).dispose());
++    _save();
++  }
++
++  Widget _secondsField(TextEditingController controller, Key key) {
++    return SizedBox(
++      width: 80,
++      child: TextField(
++        key: key,
++        controller: controller,
++        keyboardType: TextInputType.number,
++        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
++        maxLength: 4,
++        textAlign: TextAlign.end,
++        decoration: const InputDecoration(
++          counterText: "",
++          suffixText: "s",
++          hintText: "0",
++          isDense: true,
++        ),
++        onChanged: (_) => setState(_save),
++      ),
++    );
++  }
++
++  Widget _summary(BuildContext context, int workTime) {
++    final settings = _current();
++    final int sum = settings.partsSeconds;
++    final error = Theme.of(context).colorScheme.error;
++
++    String text;
++    bool isError = false;
++    if (workTime <= 0) {
++      text = "Indica primero el tiempo de trabajo.";
++    } else if (sum == 0) {
++      text = "Añade al menos una parte con duración.";
++    } else if (sum > workTime) {
++      isError = true;
++      text = "Las partes suman $sum s y la tanda dura $workTime s. "
++          "Quita ${sum - workTime} s para poder guardar.";
++    } else {
++      final int remaining = workTime - sum;
++      text = "Partes: $sum s de $workTime s.";
++      if (remaining > 0) {
++        text += " Se añade una parte final de $remaining s.";
++      }
++      final int pauses =
++          (settings.effectiveParts(workTime).length - 1) * settings.pauseSeconds;
++      if (pauses > 0) {
++        text += " Las pausas añaden $pauses s a cada tanda.";
++      }
++    }
++
++    return Padding(
++      padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
++      child: Text(
++        text,
++        key: const Key("asymmetric-summary"),
++        style: TextStyle(color: isError ? error : null),
++      ),
++    );
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    final workTime =
++        context.watch<TimerCreationProvider>().timer.timeSettings.workTime;
++
++    return Column(
++      children: [
++        SwitchListTile(
++          key: const Key("asymmetric-switch"),
++          secondary: const Icon(Icons.stacked_bar_chart),
++          title: const Text('Serie asimétrica'),
++          subtitle:
++              const Text('Divide cada tanda en partes de distinta duración'),
++          value: _enabled,
++          onChanged: _toggle,
++        ),
++        if (_enabled) ...[
++          for (int i = 0; i < _rows.length; i++)
++            Padding(
++              padding: const EdgeInsets.fromLTRB(20, 0, 8, 0),
++              child: Row(
++                children: [
++                  SizedBox(width: 28, child: Text('${i + 1}.')),
++                  Expanded(
++                    child: TextField(
++                      key: Key("asymmetric-part-name-$i"),
++                      controller: _rows[i].name,
++                      textCapitalization: TextCapitalization.sentences,
++                      decoration: InputDecoration(
++                        hintText: 'Parte ${i + 1} (nombre opcional)',
++                        isDense: true,
++                      ),
++                      onChanged: (_) => _save(),
++                    ),
++                  ),
++                  const SizedBox(width: 12),
++                  _secondsField(
++                      _rows[i].seconds, Key("asymmetric-part-seconds-$i")),
++                  IconButton(
++                    tooltip: 'Quitar parte',
++                    icon: const Icon(Icons.remove_circle_outline),
++                    onPressed: () => _removePart(i),
++                  ),
++                ],
++              ),
++            ),
++          Align(
++            alignment: Alignment.centerLeft,
++            child: Padding(
++              padding: const EdgeInsets.only(left: 12),
++              child: TextButton.icon(
++                key: const Key("asymmetric-add-part"),
++                onPressed: _addPart,
++                icon: const Icon(Icons.add),
++                label: const Text('Añadir parte'),
++              ),
++            ),
++          ),
++          ListTile(
++            title: const Text('Pausa entre partes'),
++            subtitle: const Text('Opcional, 0 = seguidas. No cuenta en el total'),
++            trailing:
++                _secondsField(_pause, const Key("asymmetric-pause-seconds")),
++          ),
++          _summary(context, workTime),
++        ],
++      ],
++    );
++  }
++}
+diff --git a/lib/features/edit_timer/ui/widgets/tabs/general_tab/general_tab.dart b/lib/features/edit_timer/ui/widgets/tabs/general_tab/general_tab.dart
+index 177954c..3e70359 100644
+--- a/lib/features/edit_timer/ui/widgets/tabs/general_tab/general_tab.dart
++++ b/lib/features/edit_timer/ui/widgets/tabs/general_tab/general_tab.dart
+@@ -3,6 +3,7 @@ import 'package:flutter_material_color_picker/flutter_material_color_picker.dart
+ import 'package:openhiit/core/logs/logs.dart';
+ import 'package:openhiit/core/providers/timer_creation_provider/timer_creation_provider.dart';
+ import 'package:openhiit/features/edit_timer/ui/widgets/start_save_toggle.dart';
++import 'package:openhiit/features/edit_timer/ui/widgets/tabs/general_tab/asymmetric_section.dart';
+ import 'package:openhiit/features/edit_timer/ui/widgets/tabs/general_tab/constants.dart';
+ import 'package:provider/provider.dart';
+ import 'package:unit_number_input/unit_number_input.dart';
+@@ -244,6 +245,10 @@ class GeneralTab extends StatelessWidget {
+                 ),
+               ),
+             ),
++            AsymmetricSection(
++              key: Key("asymmetric-${provider.timer.id}"),
++              onEdited: onEdited,
++            ),
+             ListTile(
+               key: const Key("rest-time"),
+               title: const Text('Descanso'),
+@@ -328,7 +333,7 @@ class GeneralTab extends StatelessWidget {
+             ListTile(
+               key: const Key("restarts"),
+               title: const Text('Repeticiones (series extra)'),
+-              subtitle: Text('Optional, # of restarts'),
++              subtitle: Text('Opcional, nº de series extra'),
+               leading: const Icon(Icons.replay),
+               trailing: SizedBox(
+                 width: 80,
+diff --git a/lib/features/reorder_timers/ui/widgets/tile.dart b/lib/features/reorder_timers/ui/widgets/tile.dart
+index 9f2b877..3db0f6e 100644
+--- a/lib/features/reorder_timers/ui/widgets/tile.dart
++++ b/lib/features/reorder_timers/ui/widgets/tile.dart
+@@ -35,8 +35,12 @@ class ListTimersTileState extends State<ListTimersTile> {
+         timeString(timer.showMinutes, timer.timeSettings.workTime);
+     final restTime = timeString(timer.showMinutes, timer.timeSettings.restTime);
+     final totalTime = (timer.totalTime / 60).round();
++    final asymmetric = timer.asymmetric.isActive
++        ? 'Serie asimétrica - ${timer.asymmetric.effectiveParts(timer.timeSettings.workTime).map((p) => p.seconds).join('/')} s\n'
++        : '';
+     return '$intervalsLabel - ${timer.activeIntervals}\n'
+         'Tiempo de ejercicio - $exerciseTime\n'
++        '$asymmetric'
+         'Tiempo de descanso - $restTime\n'
+         'Total - $totalTime minutos';
+   }
+diff --git a/lib/features/run_timer/voice/voice_announcements.dart b/lib/features/run_timer/voice/voice_announcements.dart
+index f35c7f6..48940a2 100644
+--- a/lib/features/run_timer/voice/voice_announcements.dart
++++ b/lib/features/run_timer/voice/voice_announcements.dart
+@@ -1,51 +1,54 @@
+-import 'package:background_hiit_timer/models/interval_type.dart';
+-
+-/// Interval names that are not work intervals. Same list used by
+-/// generateIntervalDisplaysForTimer to decide what counts as "active".
+-const List<String> nonWorkIntervalNames = [
+-  "Rest",
+-  "Get Ready",
+-  "Warmup",
+-  "Cooldown",
+-  "Break",
+-];
++import 'package:openhiit/core/models/interval_info.dart';
+ 
+ /// Builds the Spanish text spoken at the start of each interval.
+ ///
+ /// Terminology:
+ /// - "serie": one full pass of the block (timer restarts + 1).
+ /// - "tanda": one work interval inside a serie (timer activeIntervals).
++/// - "parte": one part of a tanda in asymmetric mode.
+ ///
+-/// Returns a map from interval index (position in [intervals]) to the text
+-/// to speak. Intervals without an entry are not announced.
++/// [infos] describes the workout intervals in order (see
++/// generateIntervalPlan). Returns a map from interval index to the text to
++/// speak. Intervals without an entry are not announced.
+ Map<int, String> buildVoiceAnnouncements({
+-  required List<IntervalType> intervals,
+-  required int activeIntervalsPerSet,
++  required List<IntervalInfo> infos,
++  required int totalTandas,
+   required int totalSets,
+ }) {
+   final Map<int, String> announcements = {};
+-  if (activeIntervalsPerSet <= 0) return announcements;
+ 
+-  int workCount = 0;
+-  for (int i = 0; i < intervals.length; i++) {
+-    final String name = intervals[i].name;
+-
+-    if (!nonWorkIntervalNames.contains(name)) {
+-      final int serie = workCount ~/ activeIntervalsPerSet + 1;
+-      final int tanda = workCount % activeIntervalsPerSet + 1;
+-      workCount++;
+-      announcements[i] = workAnnouncement(
+-        serie: serie,
+-        totalSets: totalSets,
+-        tanda: tanda,
+-        totalTandas: activeIntervalsPerSet,
+-      );
+-    } else if (name == "Break" && workCount > 0) {
+-      final int nextSerie = workCount ~/ activeIntervalsPerSet + 1;
+-      if (nextSerie <= totalSets) {
+-        announcements[i] =
+-            "Descanso. Siguiente: serie $nextSerie de $totalSets.";
+-      }
++  for (int i = 0; i < infos.length; i++) {
++    final info = infos[i];
++    switch (info.kind) {
++      case IntervalKind.work:
++        announcements[i] = workAnnouncement(
++          serie: info.serie,
++          totalSets: totalSets,
++          tanda: info.tanda,
++          totalTandas: totalTandas,
++        );
++      case IntervalKind.part:
++        final String partText = partAnnouncement(info);
++        if (info.part == 1) {
++          final String start = workAnnouncement(
++            serie: info.serie,
++            totalSets: totalSets,
++            tanda: info.tanda,
++            totalTandas: totalTandas,
++          );
++          announcements[i] =
++              start == "Adelante." ? partText : "$start $partText";
++        } else {
++          announcements[i] = partText;
++        }
++      case IntervalKind.setBreak:
++        final int nextSerie = info.serie + 1;
++        if (nextSerie <= totalSets) {
++          announcements[i] =
++              "Descanso. Siguiente: serie $nextSerie de $totalSets.";
++        }
++      default:
++        break;
+     }
+   }
+ 
+@@ -66,3 +69,24 @@ String workAnnouncement({
+   if (totalTandas <= 1) return seriePart;
+   return "$seriePart $tandaPart";
+ }
++
++/// "Sprint, 30 segundos." or, without a name, "Parte 2 de 3, 20 segundos."
++String partAnnouncement(IntervalInfo info) {
++  final String label = info.partName.isNotEmpty
++      ? info.partName
++      : "Parte ${info.part} de ${info.partCount}";
++  return "$label, ${spokenDuration(info.seconds)}.";
++}
++
++/// Spanish duration as spoken: "1 segundo", "45 segundos",
++/// "1 minuto", "1 minuto y 30 segundos".
++String spokenDuration(int seconds) {
++  String unit(int n, String one, String many) => "$n ${n == 1 ? one : many}";
++
++  final int minutes = seconds ~/ 60;
++  final int rest = seconds % 60;
++  if (minutes == 0) return unit(seconds, "segundo", "segundos");
++  final String m = unit(minutes, "minuto", "minutos");
++  if (rest == 0) return m;
++  return "$m y ${unit(rest, "segundo", "segundos")}";
++}
+diff --git a/lib/features/run_timer/widgets/functions/functions.dart b/lib/features/run_timer/widgets/functions/functions.dart
+index 63a83e8..c4398b8 100644
+--- a/lib/features/run_timer/widgets/functions/functions.dart
++++ b/lib/features/run_timer/widgets/functions/functions.dart
+@@ -1,49 +1,26 @@
+ import 'package:background_hiit_timer/models/interval_type.dart';
+ import 'package:openhiit/core/models/timer_type.dart';
++import 'package:openhiit/core/utils/interval_calculation.dart';
+ import 'package:openhiit/features/run_timer/widgets/models/timer_list_tile_model.dart';
+ 
+-/// Generates a list of [ListTileModel] objects representing the workout intervals
+-/// based on the provided list of [exercises] and the [Workout] argument.
+-///
+-/// Parameters:
+-///   - [exercises]: The list of exercises to be included in the workout intervals.
+-///   - [workoutArgument]: The 'Workout' object containing workout configuration.
+-///
+-/// Returns:
+-///   - A list of [ListTileModel] objects representing each interval in the workout.
++/// Builds the rows of the run screen list, one per interval in [intervals].
+ ///
++/// Work intervals (and parts of asymmetric ones) show their work interval
++/// number ("tanda"); other intervals show none.
+ List<TimerListTileModel> listItems(
+     TimerType timer, List<IntervalType> intervals) {
+-  List<TimerListTileModel> listItems = [];
+-
+-  final excludedIntervalNames = {
+-    "rest",
+-    "get ready",
+-    "warmup",
+-    "cooldown",
+-    "break",
+-  };
++  final infos = describeIntervals(timer, intervals);
+ 
+-  int workIntervalIndex = 1;
+-  for (var interval in intervals) {
+-    final isNonWork =
+-        excludedIntervalNames.contains(interval.name.toLowerCase());
+-
+-    listItems.add(
++  return [
++    for (int i = 0; i < intervals.length; i++)
+       TimerListTileModel(
+-        action: interval.name,
++        action: intervals[i].name,
+         showMinutes: timer.showMinutes,
+-        interval: isNonWork ? 0 : workIntervalIndex++,
++        interval: infos[i].isWork ? infos[i].tanda : 0,
+         total: timer.activeIntervals,
+-        seconds: interval.time,
++        seconds: intervals[i].time,
++        part: infos[i].part,
++        partCount: infos[i].partCount,
+       ),
+-    );
+-
+-    /// Restart when the last work interval is exceeded.
+-    if (workIntervalIndex == timer.activeIntervals + 1) {
+-      workIntervalIndex = 1;
+-    }
+-  }
+-
+-  return listItems;
++  ];
+ }
+diff --git a/lib/features/run_timer/widgets/models/timer_list_tile_model.dart b/lib/features/run_timer/widgets/models/timer_list_tile_model.dart
+index ee3f916..b0275c3 100644
+--- a/lib/features/run_timer/widgets/models/timer_list_tile_model.dart
++++ b/lib/features/run_timer/widgets/models/timer_list_tile_model.dart
+@@ -5,6 +5,8 @@ class TimerListTileModel<E> {
+     required this.interval,
+     required this.total,
+     required this.seconds,
++    this.part = 0,
++    this.partCount = 0,
+   });
+ 
+   String action;
+@@ -13,10 +15,17 @@ class TimerListTileModel<E> {
+   int total;
+   int seconds;
+ 
++  /// Part number and count inside an asymmetric work interval (0 if none).
++  int part;
++  int partCount;
++
+   String intervalString() {
+-    if (["Rest", "Warmup", "Cooldown", "Get Ready", "Break"].contains(action)) {
++    if (interval == 0) {
+       return "";
+     }
++    if (partCount > 0) {
++      return "$interval de $total · parte $part/$partCount";
++    }
+     return "$interval de $total";
+   }
+ 
+diff --git a/lib/features/run_timer/workout.dart b/lib/features/run_timer/workout.dart
+index df6d4e2..89ef2fe 100644
+--- a/lib/features/run_timer/workout.dart
++++ b/lib/features/run_timer/workout.dart
+@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
+ import 'package:flutter/services.dart';
+ import 'package:openhiit/core/logs/logs.dart';
+ import 'package:openhiit/core/models/timer_type.dart';
++import 'package:openhiit/core/utils/interval_calculation.dart';
+ import 'package:openhiit/features/run_timer/widgets/functions/functions.dart';
+ import 'package:openhiit/features/run_timer/widgets/landscape_timer_view.dart';
+ import 'package:openhiit/features/run_timer/widgets/models/timer_list_model_animated.dart';
+@@ -87,18 +88,10 @@ class RunTimerState extends State<RunTimer> {
+   }
+ 
+   Map<int, String> _buildAnnouncements() {
+-    final int totalSets = widget.timer.timeSettings.restarts + 1;
+-    int perSet = widget.timer.activeIntervals;
+-    if (perSet <= 0) {
+-      final int workCount = widget.intervals
+-          .where((i) => !nonWorkIntervalNames.contains(i.name))
+-          .length;
+-      perSet = workCount ~/ totalSets;
+-    }
+     return buildVoiceAnnouncements(
+-      intervals: widget.intervals,
+-      activeIntervalsPerSet: perSet,
+-      totalSets: totalSets,
++      infos: describeIntervals(widget.timer, widget.intervals),
++      totalTandas: widget.timer.activeIntervals,
++      totalSets: widget.timer.timeSettings.restarts + 1,
+     );
+   }
+ 
+@@ -153,6 +146,8 @@ class RunTimerState extends State<RunTimer> {
+         return Colors.blue;
+       case 'Break':
+         return Colors.teal;
++      case 'Pause':
++        return Colors.deepOrange;
+       default:
+         return Colors.green;
+     }
+diff --git a/test/asymmetric_section_test.dart b/test/asymmetric_section_test.dart
+new file mode 100644
+index 0000000..106d77b
+--- /dev/null
++++ b/test/asymmetric_section_test.dart
+@@ -0,0 +1,81 @@
++import 'package:flutter/material.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:openhiit/core/providers/timer_creation_provider/timer_creation_provider.dart';
++import 'package:openhiit/features/edit_timer/ui/widgets/tabs/general_tab/asymmetric_section.dart';
++import 'package:provider/provider.dart';
++
++void main() {
++  Future<TimerCreationProvider> pump(WidgetTester tester, int workTime) async {
++    final provider = TimerCreationProvider()..clear();
++    provider.setTimerTimeSettingPart(workTime: workTime);
++    await tester.pumpWidget(ChangeNotifierProvider.value(
++      value: provider,
++      child: MaterialApp(
++        home: Scaffold(
++          body: SingleChildScrollView(
++            child: AsymmetricSection(onEdited: (_) {}),
++          ),
++        ),
++      ),
++    ));
++    return provider;
++  }
++
++  String summary(WidgetTester tester) =>
++      tester.widget<Text>(find.byKey(const Key('asymmetric-summary'))).data!;
++
++  testWidgets('off by default; enabling shows three parts', (tester) async {
++    final provider = await pump(tester, 60);
++    expect(provider.timer.asymmetric.enabled, false);
++    expect(find.byKey(const Key('asymmetric-part-seconds-0')), findsNothing);
++
++    await tester.tap(find.byKey(const Key('asymmetric-switch')));
++    await tester.pumpAndSettle();
++    expect(provider.timer.asymmetric.enabled, true);
++    expect(find.byKey(const Key('asymmetric-part-seconds-2')), findsOneWidget);
++  });
++
++  testWidgets('parts, remainder and pause are stored and summarised',
++      (tester) async {
++    final provider = await pump(tester, 60);
++    await tester.tap(find.byKey(const Key('asymmetric-switch')));
++    await tester.pumpAndSettle();
++
++    await tester.enterText(
++        find.byKey(const Key('asymmetric-part-name-0')), 'Sprint');
++    await tester.enterText(
++        find.byKey(const Key('asymmetric-part-seconds-0')), '30');
++    await tester.enterText(
++        find.byKey(const Key('asymmetric-part-seconds-1')), '20');
++    await tester.enterText(
++        find.byKey(const Key('asymmetric-pause-seconds')), '5');
++    await tester.pump();
++
++    final a = provider.timer.asymmetric;
++    expect(a.parts.map((p) => '${p.name}:${p.seconds}').toList(),
++        ['Sprint:30', ':20', ':0']);
++    expect(a.pauseSeconds, 5);
++    expect(summary(tester),
++        'Partes: 50 s de 60 s. Se añade una parte final de 10 s. '
++        'Las pausas añaden 10 s a cada tanda.');
++
++    await tester.enterText(
++        find.byKey(const Key('asymmetric-part-seconds-2')), '15');
++    await tester.pump();
++    expect(summary(tester),
++        'Las partes suman 65 s y la tanda dura 60 s. Quita 5 s para poder guardar.');
++    expect(provider.timer.asymmetric.exceeds(60), true);
++  });
++
++  testWidgets('add and remove parts', (tester) async {
++    final provider = await pump(tester, 60);
++    await tester.tap(find.byKey(const Key('asymmetric-switch')));
++    await tester.pumpAndSettle();
++    await tester.tap(find.byKey(const Key('asymmetric-add-part')));
++    await tester.pumpAndSettle();
++    expect(provider.timer.asymmetric.parts.length, 4);
++    await tester.tap(find.byTooltip('Quitar parte').first);
++    await tester.pumpAndSettle();
++    expect(provider.timer.asymmetric.parts.length, 3);
++  });
++}
+diff --git a/test/migration_9_test.dart b/test/migration_9_test.dart
+new file mode 100644
+index 0000000..a26acd3
+--- /dev/null
++++ b/test/migration_9_test.dart
+@@ -0,0 +1,53 @@
++import 'package:flutter_test/flutter_test.dart';
++import 'package:openhiit/core/db/migrations/migration_runner.dart';
++import 'package:openhiit/core/models/timer_type.dart';
++import 'package:sqflite_common_ffi/sqflite_ffi.dart';
++
++/// TimerTable as created by database version 8 (before OpenHIIT ES 9).
++const _timerTableV8 = '''
++  CREATE TABLE TimerTable(
++    id TEXT PRIMARY KEY, name TEXT, timerIndex INTEGER, totalTime INTEGER,
++    intervals INTEGER, activeIntervals INTEGER, activities TEXT,
++    showMinutes INTEGER, color INTEGER
++  )''';
++
++void main() {
++  sqfliteFfiInit();
++
++  Future<Database> openV8() async {
++    final db = await databaseFactoryFfiNoIsolate.openDatabase(inMemoryDatabasePath);
++    await db.execute(_timerTableV8);
++    await db.insert('TimerTable', {
++      'id': 'old', 'name': 'Mi HIIT', 'timerIndex': 0, 'totalTime': 600,
++      'intervals': 8, 'activeIntervals': 4, 'activities': '[]',
++      'showMinutes': 0, 'color': 1,
++    });
++    return db;
++  }
++
++  test('upgrade 8 -> 9 keeps existing timers, with asymmetric mode off',
++      () async {
++    final db = await openV8();
++    await runMigrations(db, 8, 9);
++
++    final columns = await db.rawQuery('PRAGMA table_info(TimerTable)');
++    expect(columns.any((c) => c['name'] == 'asymmetric'), true);
++
++    final rows = await db.query('TimerTable');
++    expect(rows.length, 1);
++    final timer = TimerType.fromMap(rows.first);
++    expect(timer.name, 'Mi HIIT');
++    expect(timer.activeIntervals, 4);
++    expect(timer.asymmetric.enabled, false);
++    await db.close();
++  });
++
++  test('migration 9 can run twice without failing', () async {
++    final db = await openV8();
++    await runMigrations(db, 8, 9);
++    await runMigrations(db, 8, 9);
++    final columns = await db.rawQuery('PRAGMA table_info(TimerTable)');
++    expect(columns.where((c) => c['name'] == 'asymmetric').length, 1);
++    await db.close();
++  });
++}
+diff --git a/test/voice_announcements_test.dart b/test/voice_announcements_test.dart
+index dbb2511..cf0134c 100644
+--- a/test/voice_announcements_test.dart
++++ b/test/voice_announcements_test.dart
+@@ -1,4 +1,6 @@
+ import 'package:flutter_test/flutter_test.dart';
++import 'package:openhiit/core/models/asymmetric_settings.dart';
++import 'package:openhiit/core/models/interval_info.dart';
+ import 'package:openhiit/core/models/timer_sound_settings.dart';
+ import 'package:openhiit/core/models/timer_time_settings.dart';
+ import 'package:openhiit/core/models/timer_type.dart';
+@@ -8,13 +10,15 @@ import 'package:openhiit/features/run_timer/voice/voice_announcements.dart';
+ TimerType _timer({
+   required int activeIntervals,
+   required int restarts,
++  int workTime = 20,
+   int breakTime = 0,
+   int warmupTime = 0,
+   int cooldownTime = 0,
+   int getReadyTime = 10,
++  AsymmetricSettings asymmetric = AsymmetricSettings.disabled,
+ }) {
+   final time = TimerTimeSettings.empty()
+-    ..workTime = 20
++    ..workTime = workTime
+     ..restTime = 10
+     ..breakTime = breakTime
+     ..warmupTime = warmupTime
+@@ -28,67 +32,195 @@ TimerType _timer({
+     timeSettings: time,
+     soundSettings: TimerSoundSettings.empty(),
+     activeIntervals: activeIntervals,
++    asymmetric: asymmetric,
+   );
+ }
+ 
+ Map<int, String> _build(TimerType t) => buildVoiceAnnouncements(
+-      intervals: generateIntervalsFromTimer(t),
+-      activeIntervalsPerSet: t.activeIntervals,
++      infos: generateIntervalPlan(t).map((p) => p.info).toList(),
++      totalTandas: t.activeIntervals,
+       totalSets: t.timeSettings.restarts + 1,
+     );
+ 
++/// `"<interval name>: <spoken text>"` for every announced interval.
++List<String> _spoken(TimerType t) {
++  final intervals = generateIntervalsFromTimer(t);
++  final a = _build(t);
++  return [
++    for (int i = 0; i < intervals.length; i++)
++      if (a.containsKey(i)) '${intervals[i].name}: ${a[i]}'
++  ];
++}
++
++const _asym302010 = AsymmetricSettings(
++  enabled: true,
++  parts: [
++    AsymmetricPart(name: 'Sprint', seconds: 30),
++    AsymmetricPart(name: '', seconds: 20),
++    AsymmetricPart(name: 'Suave', seconds: 10),
++  ],
++);
++
+ void main() {
+-  test('announces serie and tanda on each work interval', () {
+-    final t = _timer(activeIntervals: 3, restarts: 1, breakTime: 30);
+-    final intervals = generateIntervalsFromTimer(t);
+-    final a = _build(t);
+-
+-    final spoken = [
+-      for (int i = 0; i < intervals.length; i++)
+-        if (a.containsKey(i)) '${intervals[i].name}: ${a[i]}'
+-    ];
+-
+-    expect(spoken, [
+-      'Work: Serie 1 de 2. Tanda 1 de 3.',
+-      'Work: Serie 1 de 2. Tanda 2 de 3.',
+-      'Work: Serie 1 de 2. Tanda 3 de 3.',
+-      'Break: Descanso. Siguiente: serie 2 de 2.',
+-      'Work: Serie 2 de 2. Tanda 1 de 3.',
+-      'Work: Serie 2 de 2. Tanda 2 de 3.',
+-      'Work: Serie 2 de 2. Tanda 3 de 3.',
+-    ]);
++  group('normal timers', () {
++    test('announces serie and tanda on each work interval', () {
++      final t = _timer(activeIntervals: 3, restarts: 1, breakTime: 30);
++      expect(_spoken(t), [
++        'Work: Serie 1 de 2. Tanda 1 de 3.',
++        'Work: Serie 1 de 2. Tanda 2 de 3.',
++        'Work: Serie 1 de 2. Tanda 3 de 3.',
++        'Break: Descanso. Siguiente: serie 2 de 2.',
++        'Work: Serie 2 de 2. Tanda 1 de 3.',
++        'Work: Serie 2 de 2. Tanda 2 de 3.',
++        'Work: Serie 2 de 2. Tanda 3 de 3.',
++      ]);
++    });
++
++    test('warmup, rest, cooldown and get ready are not announced', () {
++      final t = _timer(
++          activeIntervals: 2, restarts: 0, warmupTime: 30, cooldownTime: 30);
++      expect(_build(t).values.toList(), ['Tanda 1 de 2.', 'Tanda 2 de 2.']);
++    });
++
++    test('custom activity names are announced as work, even "Rest"', () {
++      final t = _timer(activeIntervals: 2, restarts: 1)
++        ..activities = ['Burpees', 'Rest'];
++      expect(_build(t).values.toList(), [
++        'Serie 1 de 2. Tanda 1 de 2.',
++        'Serie 1 de 2. Tanda 2 de 2.',
++        'Descanso. Siguiente: serie 2 de 2.',
++        'Serie 2 de 2. Tanda 1 de 2.',
++        'Serie 2 de 2. Tanda 2 de 2.',
++      ]);
++    });
++
++    test('intervals are unchanged when asymmetric mode is off', () {
++      final off = _timer(
++          activeIntervals: 2,
++          restarts: 1,
++          workTime: 60,
++          asymmetric: _asym302010.copyWith(enabled: false));
++      final names = generateIntervalsFromTimer(off).map((i) => i.name);
++      expect(names, [
++        'Get Ready', 'Work', 'Rest', 'Work', 'Rest', 'Work', 'Rest', 'Work'
++      ]);
++    });
+   });
+ 
+-  test('warmup, rest, cooldown and get ready are not announced', () {
+-    final t = _timer(
+-        activeIntervals: 2, restarts: 0, warmupTime: 30, cooldownTime: 30);
+-    final intervals = generateIntervalsFromTimer(t);
+-    final a = _build(t);
++  group('asymmetric timers', () {
++    test('splits each tanda into parts with pauses, remainder at the end', () {
++      final t = _timer(
++        activeIntervals: 2,
++        restarts: 0,
++        workTime: 60,
++        asymmetric: const AsymmetricSettings(
++          enabled: true,
++          parts: [
++            AsymmetricPart(name: 'Sprint', seconds: 30),
++            AsymmetricPart(seconds: 20),
++          ],
++          pauseSeconds: 5,
++        ),
++      );
++      final plan = generateIntervalPlan(t);
++      expect(
++          plan.map((p) => '${p.interval.name} ${p.interval.time}').toList(), [
++        'Get Ready 10',
++        'Sprint 30',
++        'Pause 5',
++        'Parte 2 20',
++        'Pause 5',
++        'Parte 3 10', // automatic remainder: 60 - 50
++        'Rest 10',
++        'Sprint 30',
++        'Pause 5',
++        'Parte 2 20',
++        'Pause 5',
++        'Parte 3 10',
++      ]);
++      final parts = plan.where((p) => p.info.kind == IntervalKind.part);
++      expect(parts.every((p) => p.info.partCount == 3), true);
++      expect(parts.map((p) => p.info.tanda).toList(), [1, 1, 1, 2, 2, 2]);
++    });
++
++    test('exact parts add no remainder and no pause when pause is 0', () {
++      final t = _timer(
++          activeIntervals: 1, restarts: 0, workTime: 60, asymmetric: _asym302010);
++      expect(generateIntervalsFromTimer(t).map((i) => i.name).toList(),
++          ['Get Ready', 'Sprint', 'Parte 2', 'Suave']);
++    });
++
++    test('voice: serie/tanda on the first part, then name and duration', () {
++      final t = _timer(
++          activeIntervals: 2,
++          restarts: 1,
++          workTime: 60,
++          breakTime: 30,
++          asymmetric: _asym302010);
++      expect(_spoken(t).take(7).toList(), [
++        'Sprint: Serie 1 de 2. Tanda 1 de 2. Sprint, 30 segundos.',
++        'Parte 2: Parte 2 de 3, 20 segundos.',
++        'Suave: Suave, 10 segundos.',
++        'Sprint: Serie 1 de 2. Tanda 2 de 2. Sprint, 30 segundos.',
++        'Parte 2: Parte 2 de 3, 20 segundos.',
++        'Suave: Suave, 10 segundos.',
++        'Break: Descanso. Siguiente: serie 2 de 2.',
++      ]);
++    });
++
++    test('exercise names are kept in part names', () {
++      final t = _timer(
++          activeIntervals: 1, restarts: 0, workTime: 60, asymmetric: _asym302010)
++        ..activities = ['Burpees'];
++      expect(generateIntervalsFromTimer(t).skip(1).map((i) => i.name).toList(),
++          ['Burpees · Sprint', 'Burpees · Parte 2', 'Burpees · Suave']);
++    });
++
++    test('exceeds() detects parts longer than the work time', () {
++      expect(_asym302010.exceeds(60), false);
++      expect(_asym302010.exceeds(59), true);
++      expect(_asym302010.copyWith(enabled: false).exceeds(10), false);
++    });
++
++    test('settings survive database map and export JSON round trips', () {
++      final t = _timer(
++          activeIntervals: 2,
++          restarts: 0,
++          workTime: 60,
++          asymmetric: _asym302010.copyWith(pauseSeconds: 3));
++
++      final fromMap = TimerType.fromMap(t.toMap()).asymmetric;
++      final fromJson = TimerType.fromJson(t.toJson()).asymmetric;
++      for (final a in [fromMap, fromJson]) {
++        expect(a.enabled, true);
++        expect(a.pauseSeconds, 3);
++        expect(a.parts.map((p) => '${p.name}:${p.seconds}').toList(),
++            ['Sprint:30', ':20', 'Suave:10']);
++      }
++    });
+ 
+-    for (final entry in a.entries) {
+-      expect(nonWorkIntervalNames.contains(intervals[entry.key].name), false);
+-    }
+-    expect(a.values.toList(), ['Tanda 1 de 2.', 'Tanda 2 de 2.']);
++    test('old timers without the setting load as disabled', () {
++      final map = _timer(activeIntervals: 1, restarts: 0).toMap()
++        ..remove('asymmetric');
++      expect(TimerType.fromMap(map).asymmetric.enabled, false);
++      final json = _timer(activeIntervals: 1, restarts: 0).toJson()
++        ..remove('asymmetric');
++      expect(TimerType.fromJson(json).asymmetric.enabled, false);
++    });
+   });
+ 
+-  test('custom activity names are announced as work', () {
+-    final t = _timer(activeIntervals: 2, restarts: 1)
+-      ..activities = ['Burpees', 'Sentadillas'];
+-    final a = _build(t);
+-    expect(a.values.toList(), [
+-      'Serie 1 de 2. Tanda 1 de 2.',
+-      'Serie 1 de 2. Tanda 2 de 2.',
+-      'Serie 2 de 2. Tanda 1 de 2.',
+-      'Serie 2 de 2. Tanda 2 de 2.',
+-    ]);
++  test('spokenDuration', () {
++    expect(spokenDuration(1), '1 segundo');
++    expect(spokenDuration(30), '30 segundos');
++    expect(spokenDuration(60), '1 minuto');
++    expect(spokenDuration(90), '1 minuto y 30 segundos');
++    expect(spokenDuration(121), '2 minutos y 1 segundo');
+   });
+ 
+   test('workAnnouncement short forms', () {
+-    expect(
+-        workAnnouncement(serie: 2, totalSets: 4, tanda: 1, totalTandas: 1),
++    expect(workAnnouncement(serie: 2, totalSets: 4, tanda: 1, totalTandas: 1),
+         'Serie 2 de 4.');
+-    expect(
+-        workAnnouncement(serie: 1, totalSets: 1, tanda: 1, totalTandas: 1),
++    expect(workAnnouncement(serie: 1, totalSets: 1, tanda: 1, totalTandas: 1),
+         'Adelante.');
+   });
+ }
+-- 
+2.43.0
+

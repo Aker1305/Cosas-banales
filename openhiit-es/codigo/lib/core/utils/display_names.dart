@@ -10,6 +10,7 @@ const Map<String, String> _intervalDisplayNames = {
   "warmup": "Calentamiento",
   "cooldown": "Enfriamiento",
   "break": "Descanso largo",
+  "pause": "Pausa",
 };
 
 /// Returns the Spanish label for a built-in interval name, or [name]

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:openhiit/core/models/asymmetric_settings.dart';
 import 'package:openhiit/core/models/timer_sound_settings.dart';
 import 'package:openhiit/core/models/timer_time_settings.dart';
 import 'package:uuid/uuid.dart';
@@ -16,6 +17,7 @@ class TimerType {
   int color;
   TimerTimeSettings timeSettings;
   TimerSoundSettings soundSettings;
+  AsymmetricSettings asymmetric;
 
   TimerType({
     required this.id,
@@ -29,6 +31,7 @@ class TimerType {
     this.activities = const [],
     this.showMinutes = 0,
     this.color = 4280391411, // blue
+    this.asymmetric = AsymmetricSettings.disabled,
   });
 
   TimerType.empty()
@@ -42,7 +45,8 @@ class TimerType {
         activeIntervals = 0,
         activities = [],
         showMinutes = 0,
-        color = 4280391411; // blue
+        color = 4280391411, // blue
+        asymmetric = AsymmetricSettings.disabled;
 
   TimerType copy() {
     return TimerType(
@@ -57,6 +61,7 @@ class TimerType {
       activities: activities,
       showMinutes: showMinutes,
       color: color,
+      asymmetric: asymmetric,
     );
   }
 
@@ -75,6 +80,7 @@ class TimerType {
       activities: activities,
       showMinutes: showMinutes,
       color: color,
+      asymmetric: asymmetric,
     );
   }
 
@@ -89,6 +95,7 @@ class TimerType {
       'activities': jsonEncode(activities),
       'showMinutes': showMinutes,
       'color': color,
+      'asymmetric': asymmetric.encode(),
     };
   }
 
@@ -105,7 +112,8 @@ class TimerType {
             ? List<String>.from(jsonDecode(map['activities']))
             : [],
         showMinutes = map['showMinutes'] ?? 0,
-        color = map['color'] ?? 4280391411;
+        color = map['color'] ?? 4280391411,
+        asymmetric = AsymmetricSettings.decode(map['asymmetric']);
 
   TimerType copyWith(Map<String, dynamic> updates) {
     return TimerType(
@@ -128,6 +136,9 @@ class TimerType {
       activities: updates['activities'] ?? activities,
       showMinutes: updates['showMinutes'] ?? showMinutes,
       color: updates['color'] ?? color,
+      asymmetric: updates['asymmetric'] is AsymmetricSettings
+          ? updates['asymmetric']
+          : asymmetric,
     );
   }
 
@@ -142,6 +153,7 @@ class TimerType {
       'activities': activities,
       'showMinutes': showMinutes,
       'color': color,
+      'asymmetric': asymmetric.toJson(),
       'timeSettings': timeSettings.toJson(),
       'soundSettings': soundSettings.toJson(),
     };
@@ -163,6 +175,7 @@ class TimerType {
           : [],
       showMinutes: json['showMinutes'] ?? 0,
       color: json['color'] ?? 4280391411,
+      asymmetric: AsymmetricSettings.decode(json['asymmetric']),
       timeSettings: timeSettings is String
           ? TimerTimeSettings.fromJson(
               jsonDecode(timeSettings) as Map<String, dynamic>)

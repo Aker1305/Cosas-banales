@@ -8,23 +8,43 @@ Versión personal de [OpenHIIT](https://github.com/a-mabe/OpenHIIT) (licencia MI
   - Funcionan con la pantalla bloqueada y en segundo plano.
   - Bajan el volumen de Spotify u otras apps mientras hablan.
   - Se activan o desactivan en Ajustes → Anuncios por voz.
+- **Serie asimétrica** (opcional, desactivada por defecto): divide cada tanda en
+  partes de distinta duración, p. ej. 30/20/10 s. Ver más abajo.
 - Identificador propio (`com.aker1305.openhiit_es`, nombre «OpenHIIT ES»), de modo
   que se instala junto a la OpenHIIT oficial.
 
 Terminología: **serie** = una vuelta completa del bloque; **tanda** = cada intervalo
-de trabajo dentro de la serie.
+de trabajo dentro de la serie; **parte** = cada tramo de una tanda en la serie
+asimétrica.
+
+## Serie asimétrica
+
+Editor del temporizador → General → interruptor «Serie asimétrica» (debajo de
+«Trabajo»).
+
+- Cada parte tiene una duración en segundos y un nombre opcional («Sprint»…).
+- El tiempo de **Trabajo** es el total de la tanda. Si las partes suman menos,
+  lo que falta se añade como una última parte; si suman más, no deja guardar.
+- **Pausa entre partes**: opcional (0 = seguidas). Es tiempo extra, no cuenta en
+  el total.
+- Voz: en la primera parte dice la serie y la tanda y luego «Sprint, 30 segundos»;
+  en las siguientes, solo el nombre (o «Parte 2 de 3») y la duración.
+- En el entrenamiento la barra superior muestra «2 de 4 · parte 1/3». Cada cambio
+  de parte suena con el sonido de trabajo; cada pausa, con el de descanso.
+- Se guarda con el temporizador (base de datos versión 9) y se incluye al
+  exportar/importar. Los temporizadores anteriores quedan con la opción apagada.
 
 ## Contenido
 
 | Carpeta | Qué es |
 |---|---|
-| `apk/` | APK listo para instalar (`OpenHIIT-ES-1.7.0-b59.apk`) y su SHA-256. |
+| `apk/` | APK listo para instalar (`OpenHIIT-ES-1.7.0-b60.apk`) y su SHA-256. |
 | `codigo/` | Código fuente completo, listo para compilar. |
-| `parches/` | Los 6 cambios sobre OpenHIIT original, como parches de git. |
+| `parches/` | Los 7 cambios sobre OpenHIIT original, como parches de git. |
 
 ## Instalar
 
-1. Descargar `apk/OpenHIIT-ES-1.7.0-b59.apk` en el móvil y abrirlo.
+1. Descargar `apk/OpenHIIT-ES-1.7.0-b60.apk` en el móvil y abrirlo.
 2. Permitir «Instalar apps desconocidas» si Android lo pide.
 3. Requisitos: Android 7.0 o superior y la voz en español instalada en
    Ajustes → Sistema → Idioma → Salida de texto a voz.
@@ -39,7 +59,7 @@ habría que desinstalar y se perderían los temporizadores no exportados.
 ## Compilar
 
 Base: OpenHIIT commit `f95cf5028eeb4dd7d5255e28266e4aab540e4585`
-(versión 1.7.0+56). El APK b59 se compiló con Flutter 3.47.9 estable.
+(versión 1.7.0+56). El APK b60 se compiló con Flutter 3.47.9 estable.
 
 ```bash
 cd codigo
@@ -50,7 +70,7 @@ cd codigo
 #   storeFile=/ruta/a/openhiit-es.jks
 flutter pub get
 flutter test
-flutter build apk --release --build-number=60 --android-skip-build-dependency-validation
+flutter build apk --release --build-number=61 --android-skip-build-dependency-validation
 ```
 
 - Subir `--build-number` en cada versión nueva para que se instale como actualización.
@@ -65,6 +85,10 @@ flutter build apk --release --build-number=60 --android-skip-build-dependency-va
   (MIT, © Abigail Mabe, versión 1.2.3) con la voz añadida en el servicio de
   segundo plano (`lib/utils/voice.dart`).
 - `lib/features/run_timer/voice/voice_announcements.dart`: genera los textos.
+- `lib/core/models/asymmetric_settings.dart`, `interval_info.dart` y
+  `lib/core/utils/interval_calculation.dart` (`generateIntervalPlan`): cada
+  intervalo se genera con una ficha (tipo, serie, tanda, parte); la lista, el
+  editor y la voz usan esa ficha en lugar de adivinar por el nombre.
 - `lib/core/utils/display_names.dart`: nombres de intervalos en español; los nombres
   internos («Work», «Rest»…) no cambian, así que los temporizadores guardados siguen
   funcionando.
@@ -76,5 +100,6 @@ flutter build apk --release --build-number=60 --android-skip-build-dependency-va
   diálogos de permisos los muestra Android en el idioma del móvil.
 - Verificado con tests unitarios y análisis estático. Los tests de integración
   (necesitan dispositivo) no se han ejecutado. La b58 está probada en el móvil
-  (voz con pantalla bloqueada y con Spotify). La b59 solo cambia textos y está
-  pendiente de probar en el móvil.
+  (voz con pantalla bloqueada y con Spotify). La b59 (textos) y la b60 (serie
+  asimétrica) están pendientes de probar en el móvil. La migración de la base de
+  datos a la versión 9 está probada con SQLite real en tests, no en el móvil.
