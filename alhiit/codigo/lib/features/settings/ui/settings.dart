@@ -59,17 +59,18 @@ class SettingsPage extends StatelessWidget {
       body: SettingsList(
         sections: [
           SettingsSection(
-            title: const Text('Apariencia'),
+            title: const Text('Apariencia', style: _settingsFont),
             tiles: [
               SettingsTile(
                 leading: const Icon(BrushIcons.brightness_6_outlined),
-                title: const Text('Tema'),
+                title: const Text('Tema', style: _settingsFont),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
                       _themeModeLabel(context.watch<ThemeProvider>().themeMode),
                       style: TextStyle(
+                        fontFamily: markerFont,
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
@@ -95,7 +96,7 @@ class SettingsPage extends StatelessWidget {
             ],
           ),
           SettingsSection(
-            title: const Text('Entrenamiento'),
+            title: const Text('Entrenamiento', style: _settingsFont),
             tiles: [
               CustomSettingsTile(
                 child: _InkTile(ListTile(
@@ -112,7 +113,7 @@ class SettingsPage extends StatelessWidget {
             ],
           ),
           SettingsSection(
-            title: const Text('Audio'),
+            title: const Text('Audio', style: _settingsFont),
             tiles: [
               CustomSettingsTile(
                   child: const _InkTile(_VoiceAnnouncementsTile())),
@@ -120,12 +121,13 @@ class SettingsPage extends StatelessWidget {
             ],
           ),
           SettingsSection(
-            title: const Text('Acerca de'),
+            title: const Text('Acerca de', style: _settingsFont),
             tiles: [
               SettingsTile(
                 leading: const Icon(BrushIcons.code),
-                title: const Text('Basada en OpenHIIT'),
-                description: const Text('Licencia MIT · © Abby Mabe'),
+                title: const Text('Basada en OpenHIIT', style: _settingsFont),
+                description:
+                    const Text('Licencia MIT · © Abby Mabe', style: _settingsFont),
                 trailing: const Icon(BrushIcons.open_in_new),
                 onPressed: (context) async {
                   final Uri url =
@@ -137,13 +139,14 @@ class SettingsPage extends StatelessWidget {
               ),
               SettingsTile(
                 leading: const Icon(BrushIcons.info_outline),
-                title: const Text('Versión'),
+                title: const Text('Versión', style: _settingsFont),
                 trailing: FutureBuilder<PackageInfo>(
                   future: PackageInfo.fromPlatform(),
                   builder: (context, snapshot) => Text(
                     snapshot.hasData
                         ? '${snapshot.data!.version} (${snapshot.data!.buildNumber})'
                         : '—',
+                    style: _settingsFont,
                   ),
                 ),
               ),
@@ -312,7 +315,14 @@ class _MusicStartTileState extends State<_MusicStartTile> {
       contentPadding: const EdgeInsets.symmetric(horizontal: 25),
       title: const Text('Música al empezar el entreno'),
       subtitle: Text(_choice.label),
-      trailing: const Icon(BrushIcons.chevron_right),
+      trailing: _choice.mode == MusicStartMode.none
+          ? const Icon(BrushIcons.chevron_right)
+          : TextButton.icon(
+              key: const Key('musicTestButton'),
+              onPressed: () => MusicPlayerService.play(_choice),
+              icon: const Icon(BrushIcons.play_arrow),
+              label: const Text('Probar'),
+            ),
       onTap: _pick,
     );
   }
@@ -329,3 +339,6 @@ class _InkTile extends StatelessWidget {
   Widget build(BuildContext context) =>
       Material(type: MaterialType.transparency, child: child);
 }
+
+/// settings_ui sets its own text style without the theme font.
+const TextStyle _settingsFont = TextStyle(fontFamily: markerFont);

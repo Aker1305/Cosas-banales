@@ -3,7 +3,9 @@ import 'package:alhiit/core/ui/brush_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Hand-lettered font for titles (bundled, Apache 2.0).
+/// Hand-lettered font used for all text in the app (bundled, Apache 2.0;
+/// digits made equal width so the timer does not move, see
+/// tool/fonts/make_tabular_digits.py).
 const String markerFont = 'PermanentMarker';
 
 class ThemeProvider extends ChangeNotifier {
@@ -42,24 +44,18 @@ class ThemeProvider extends ChangeNotifier {
       );
     }
 
-    final base = ThemeData(colorScheme: scheme, useMaterial3: true);
-    TextStyle? marker(TextStyle? s) => s?.copyWith(fontFamily: markerFont);
-    final text = base.textTheme;
+    // One font for everything.
+    final base = ThemeData(
+      colorScheme: scheme,
+      useMaterial3: true,
+      fontFamily: markerFont,
+    );
 
     return base.copyWith(
       scaffoldBackgroundColor: scheme.surface,
-      textTheme: text.copyWith(
-        displayLarge: marker(text.displayLarge),
-        displayMedium: marker(text.displayMedium),
-        displaySmall: marker(text.displaySmall),
-        headlineLarge: marker(text.headlineLarge),
-        headlineMedium: marker(text.headlineMedium),
-        headlineSmall: marker(text.headlineSmall),
-        titleLarge: marker(text.titleLarge),
-      ),
       appBarTheme: AppBarTheme(
         backgroundColor: scheme.surface,
-        titleTextStyle: marker(text.titleLarge)?.copyWith(
+        titleTextStyle: base.textTheme.titleLarge?.copyWith(
           color: scheme.onSurface,
           fontSize: 24,
         ),

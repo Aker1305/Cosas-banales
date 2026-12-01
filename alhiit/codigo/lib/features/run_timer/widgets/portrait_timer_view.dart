@@ -2,7 +2,7 @@ import 'package:auto_size_text/auto_size_text.dart';
 import 'package:background_hiit_timer/background_timer_controller.dart';
 import 'package:background_hiit_timer/models/timer_state.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:alhiit/core/providers/theme_provider/theme_provider.dart';
 import 'package:alhiit/features/run_timer/widgets/control_bar.dart';
 import 'package:alhiit/features/run_timer/widgets/models/timer_list_model_animated.dart';
 import 'package:alhiit/features/run_timer/widgets/models/timer_list_tile_model.dart';
@@ -84,8 +84,8 @@ class PortraitWorkoutViewState extends State<PortraitWorkoutView> {
                       child: AutoSizeText(
                         maxLines: 1,
                         minFontSize: 100,
-                        style: GoogleFonts.dmMono(
-                          // 'DmMono',
+                        style: const TextStyle(
+                          fontFamily: markerFont,
                           fontSize: 20000,
                           height: .9,
                           color: Colors.white,

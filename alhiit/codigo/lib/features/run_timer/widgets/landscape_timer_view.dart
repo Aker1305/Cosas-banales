@@ -2,6 +2,7 @@ import 'package:auto_size_text/auto_size_text.dart';
 import 'package:background_hiit_timer/background_timer_controller.dart';
 import 'package:background_hiit_timer/models/timer_state.dart';
 import 'package:flutter/material.dart';
+import 'package:alhiit/core/providers/theme_provider/theme_provider.dart';
 import 'package:alhiit/features/run_timer/widgets/landscape_control_bar.dart';
 import 'package:alhiit/features/run_timer/widgets/models/timer_list_model_animated.dart';
 import 'package:alhiit/features/run_timer/widgets/models/timer_list_tile_model.dart';
@@ -86,6 +87,7 @@ class LandscapeWorkoutViewState extends State<LandscapeWorkoutView> {
                               maxLines: 1,
                               minFontSize: 100,
                               style: const TextStyle(
+                                  fontFamily: markerFont,
                                   height: 1,
                                   color: Colors.white,
                                   fontSize: 1000),

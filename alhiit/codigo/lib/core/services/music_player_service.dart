@@ -98,10 +98,14 @@ class MusicPlayerService {
   }
 
   /// Called when a workout starts. Never throws.
-  static Future<void> startIfConfigured() async {
+  static Future<void> startIfConfigured() async => play(await loadChoice());
+
+  /// Starts music as [choice] says (also used by "Probar" in Settings).
+  /// With a specific app, it is opened for a few seconds and AlHiit comes
+  /// back to the front. Never throws.
+  static Future<void> play(MusicStartChoice choice) async {
     if (!_isAndroid) return;
     try {
-      final choice = await loadChoice();
       switch (choice.mode) {
         case MusicStartMode.none:
           return;

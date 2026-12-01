@@ -5,7 +5,7 @@
 Temporizador de intervalos para Android, de uso personal, en español de España.
 Parte del código de [OpenHIIT](https://github.com/a-mabe/OpenHIIT)
 (licencia MIT, © Abby Mabe), pero es una app propia: identificador
-`com.aker1305.alhiit`, versión 1.1.0.
+`com.aker1305.alhiit`, versión 1.2.0.
 
 ## Funciones
 
@@ -21,7 +21,8 @@ Parte del código de [OpenHIIT](https://github.com/a-mabe/OpenHIIT)
   archivos locales…) o en el último reproductor usado.
 - **Imagen propia**:
   - Icono: A roja a brochazos sobre negro (también en la notificación).
-  - Títulos con letra de rotulador (Permanent Marker, licencia Apache 2.0).
+  - Toda la app con letra de rotulador (Permanent Marker, licencia Apache 2.0),
+    cronómetro incluido; los números tienen el mismo ancho para que no se muevan.
   - Iconos dentro de la app dibujados a pincel (fuente propia `AlHiitIcons`).
   - Tema negro y rojo por defecto; modo claro y color de énfasis en Ajustes.
 - **Colores del entreno** (Ajustes → Entrenamiento): color de fondo de cada fase
@@ -38,15 +39,15 @@ trabajo de la serie; **parte** = cada tramo de una tanda asimétrica.
 
 | Carpeta | Qué es |
 |---|---|
-| `apk/` | `AlHiit-1.1.0.apk` listo para instalar y su SHA-256. |
+| `apk/` | `AlHiit-1.2.0.apk` listo para instalar y su SHA-256. |
 | `capturas/` | Capturas de pantalla e iconos. |
 | `codigo/` | Código fuente completo (Flutter, solo Android). |
-| `historial/` | Los 12 cambios desde OpenHIIT (commit `f95cf50`), como parches de git. |
+| `historial/` | Los 13 cambios desde OpenHIIT (commit `f95cf50`), como parches de git. |
 | `icono.png` | Icono a 1024 × 1024 px. |
 
 ## Instalar
 
-1. Descargar `apk/AlHiit-1.1.0.apk` en el móvil y abrirlo.
+1. Descargar `apk/AlHiit-1.2.0.apk` en el móvil y abrirlo.
 2. Permitir «Instalar apps desconocidas» si Android lo pide.
 3. Requisitos: Android 7.0 o superior y la voz en español instalada en
    Ajustes → Sistema → Idioma → Salida de texto a voz.
@@ -78,13 +79,18 @@ Opciones: «No iniciar música» (por defecto), «Último reproductor usado» o 
 las apps de música instaladas (la lista muestra las que aceptan botones
 multimedia o se declaran como apps de música).
 
-Cómo funciona: al empezar el entreno AlHiit envía «Play» a la app elegida, como
-haría el botón de unos auriculares, sin abrirla. Si 1,5 s después no suena nada,
-envía «Play» al sistema, que reanuda el último reproductor usado.
+Cómo funciona:
+- App elegida: AlHiit la abre, pulsa «Play» (a los 2,5 s y a los 4 s, mientras
+  arranca) y vuelve sola a AlHiit (unos 4,6 s). Se ve la app de música un momento
+  durante la preparación.
+- Último reproductor usado: pulsa «Play» del sistema, como el botón de unos
+  auriculares, sin abrir nada.
+- Botón «Probar» en Ajustes para comprobarlo sin empezar un entreno.
 
-Limitaciones: depende de que la app de música acepte esa orden; no elige
-playlist (continúa lo último que reprodujera esa app). Pendiente de probar en
-el móvil con Spotify y con el reproductor de archivos locales.
+Limitaciones: no elige playlist (continúa lo último que reprodujera esa app);
+depende de que la app acepte la orden «Play». La vuelta automática a AlHiit
+puede no funcionar en algunos móviles por las restricciones de Android para
+abrir apps desde segundo plano. Pendiente de probar en el móvil.
 
 ## Firma (importante)
 
@@ -106,7 +112,7 @@ cd codigo
 #   storeFile=/ruta/a/openhiit-es.jks
 flutter pub get
 flutter test
-flutter build apk --release --build-number=3 --android-skip-build-dependency-validation
+flutter build apk --release --build-number=4 --android-skip-build-dependency-validation
 ```
 
 - Subir `--build-number` (y la versión en `pubspec.yaml` si se quiere) en cada
@@ -115,6 +121,8 @@ flutter build apk --release --build-number=3 --android-skip-build-dependency-val
   proyecto usa Android Gradle Plugin 8.9.1 y esa versión de Flutter pide 8.11.1.
 - Al compilar, Flutter puede añadir líneas automáticas a `android/gradle.properties`.
 - El icono se genera con `tool/icon/brush_a.py` y `dart run flutter_launcher_icons`.
+- La fuente con números de ancho fijo se genera con
+  `python3 tool/fonts/make_tabular_digits.py <PermanentMarker-Regular.ttf> assets/fonts/PermanentMarker-AlHiit.ttf`.
 - Los iconos internos se generan con `python3 tool/icon/brush_icons.py .`
   (crea `assets/fonts/AlHiitIcons.otf` y `lib/core/ui/brush_icons.dart`).
 
@@ -140,4 +148,5 @@ Ajustes → Acerca de → «Basada en OpenHIIT».
 
 - Verificado con tests automáticos y análisis estático. Los tests de integración
   (necesitan dispositivo) no se han ejecutado.
-- 1.0.0 y 1.1.0 pendientes de probar en el móvil (música, nueva imagen).
+- 1.0.0: la música no arrancaba (fallo corregido en 1.2.0).
+- 1.2.0 pendiente de probar en el móvil (música, letra en toda la app).

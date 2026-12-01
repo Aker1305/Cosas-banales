@@ -1,5 +1,6 @@
 package com.aker1305.alhiit
 
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -7,14 +8,19 @@ import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.Log
 import android.view.KeyEvent
 
-/** Finds music apps and asks one of them to start playing. */
+/** Finds music apps and starts one of them. */
 object MusicPlayers {
+    private const val TAG = "AlHiitMusic"
     private const val SPOTIFY = "com.spotify.music"
 
-    /** Delay before checking whether the chosen app really started. */
-    private const val CHECK_DELAY_MS = 1500L
+    /** After opening the music app: when to press play (it may still be starting). */
+    private val PLAY_DELAYS_MS = longArrayOf(2500L, 4000L)
+
+    /** When to come back to AlHiit after opening the music app. */
+    private const val RETURN_DELAY_MS = 4600L
 
     /**
      * Installed apps that can be started from the launcher and either accept
@@ -49,21 +55,59 @@ object MusicPlayers {
     }
 
     /**
-     * Sends "play" to [pkg]. If no music is playing shortly after (the app
-     * ignored it), sends a system "play" media key instead, which resumes the
-     * last active player. With [pkg] null, only the system media key is sent.
+     * Starts music.
+     *
+     * With [pkg] null: presses the system "play" media key, which resumes the
+     * last music player that was used.
+     *
+     * With a [pkg]: opens that app (a closed app has nothing to resume, and
+     * many apps ignore "play" while closed), presses "play" for it twice
+     * while it starts, and then brings AlHiit back to the front.
+     *
+     * The keys are PLAY (not PLAY/PAUSE), so pressing them on music that is
+     * already playing does not pause it.
      */
-    fun play(context: Context, pkg: String?) {
-        val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    fun play(activity: Activity, pkg: String?) {
+        val audio = activity.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val handler = Handler(Looper.getMainLooper())
+
         if (pkg == null) {
+            dispatchSystemPlay(audio)
+            handler.postDelayed({ dispatchSystemPlay(audio) }, 1000L)
+            return
+        }
+
+        val launch = activity.packageManager.getLaunchIntentForPackage(pkg)
+        if (launch == null) {
+            Log.w(TAG, "$pkg cannot be opened; using the system play key")
             dispatchSystemPlay(audio)
             return
         }
 
-        sendPlayTo(context, pkg)
-        Handler(Looper.getMainLooper()).postDelayed({
-            if (!audio.isMusicActive) dispatchSystemPlay(audio)
-        }, CHECK_DELAY_MS)
+        try {
+            activity.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (e: Exception) {
+            Log.w(TAG, "could not open $pkg", e)
+        }
+
+        for (delay in PLAY_DELAYS_MS) {
+            handler.postDelayed({
+                sendPlayTo(activity, pkg)
+                dispatchSystemPlay(audio)
+            }, delay)
+        }
+
+        handler.postDelayed({
+            try {
+                activity.startActivity(
+                    Intent(activity, MainActivity::class.java).addFlags(
+                        Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_NEW_TASK
+                    )
+                )
+            } catch (e: Exception) {
+                Log.w(TAG, "could not return to AlHiit", e)
+            }
+        }, RETURN_DELAY_MS)
     }
 
     private fun sendPlayTo(context: Context, pkg: String) {

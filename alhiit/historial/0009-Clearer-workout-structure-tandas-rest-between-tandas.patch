@@ -1,7 +1,7 @@
 From c6b3f44eb71f93a81bd5bc570b46abfac97faa31 Mon Sep 17 00:00:00 2001
 From: aker1305 <aker1305@gmail.com>
 Date: Tue, 1 Dec 2026 05:47:11 +0000
-Subject: [PATCH 09/12] Clearer workout structure: tandas, rest between tandas,
+Subject: [PATCH 09/13] Clearer workout structure: tandas, rest between tandas,
  serie rest
 
 So a workout can be "X tandas back to back, rest, repeat N times":

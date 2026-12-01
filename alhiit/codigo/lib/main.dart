@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:alhiit/core/providers/interval_provider/interval_provider.dart';
 import 'package:alhiit/core/providers/phase_colors_provider.dart';
 import 'package:alhiit/core/providers/timer_creation_provider/timer_creation_provider.dart';
@@ -26,12 +25,6 @@ void main() async {
     });
   }
 
-  GoogleFonts.config.allowRuntimeFetching = false;
-
-  LicenseRegistry.addLicense(() async* {
-    final license = await rootBundle.loadString('google_fonts/OFL.txt');
-    yield LicenseEntryWithLineBreaks(['google_fonts'], license);
-  });
   LicenseRegistry.addLicense(() async* {
     final license = await rootBundle
         .loadString('assets/fonts/PermanentMarker-LICENSE.txt');

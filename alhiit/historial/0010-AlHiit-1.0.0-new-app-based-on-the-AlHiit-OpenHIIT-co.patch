@@ -1,7 +1,7 @@
 From fac9ee89db790a7cea5ea90a0513e40feccab487 Mon Sep 17 00:00:00 2001
 From: aker1305 <aker1305@gmail.com>
 Date: Tue, 1 Dec 2026 14:48:11 +0000
-Subject: [PATCH 10/12] AlHiit 1.0.0: new app based on the AlHiit/OpenHIIT code
+Subject: [PATCH 10/13] AlHiit 1.0.0: new app based on the AlHiit/OpenHIIT code
 
 - New application ID com.aker1305.alhiit (installs as a separate app),
   Android namespace and Kotlin package com.aker1305.alhiit

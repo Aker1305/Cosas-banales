@@ -1,7 +1,7 @@
 From 23a22da14e9514a623ff5575beb0559971fcc89d Mon Sep 17 00:00:00 2001
 From: aker1305 <aker1305@gmail.com>
 Date: Tue, 1 Dec 2026 14:56:18 +0000
-Subject: [PATCH 11/12] Start the chosen music app when a workout starts
+Subject: [PATCH 11/13] Start the chosen music app when a workout starts
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
