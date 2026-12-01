@@ -2,7 +2,6 @@ import 'package:background_hiit_timer/models/interval_type.dart';
 import 'package:alhiit/core/models/interval_display_model.dart';
 import 'package:alhiit/core/models/interval_info.dart';
 import 'package:alhiit/core/models/timer_type.dart';
-import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 
 /// Internal name of the pause between parts of an asymmetric work interval.
@@ -237,28 +236,10 @@ Future<List<IntervalDisplayModel>> generateIntervalDisplaysForTimer(
           : p.interval.name,
       seconds: p.interval.time,
       showMinutes: showMinutes,
+      kind: info.kind,
       isPart: isPart,
       endsSet: info.kind == IntervalKind.setBreak && timer.timeSettings.restarts > 0,
     ));
   }
   return items;
-}
-
-Color getIntervalColor(String name) {
-  switch (name.toLowerCase()) {
-    case 'rest':
-      return Colors.red;
-    case 'get ready':
-      return Colors.black;
-    case 'warmup':
-      return Colors.orange;
-    case 'cooldown':
-      return Colors.blue;
-    case 'break':
-      return Colors.teal;
-    case 'pause':
-      return Colors.deepOrange;
-    default:
-      return Colors.green; // fallback color
-  }
 }

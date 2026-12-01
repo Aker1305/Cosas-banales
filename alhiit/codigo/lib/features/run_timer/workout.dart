@@ -8,6 +8,9 @@ import 'package:background_hiit_timer/utils/voice.dart';
 import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:alhiit/core/models/interval_info.dart';
+import 'package:alhiit/core/providers/phase_colors_provider.dart';
+import 'package:provider/provider.dart';
 import 'package:alhiit/core/logs/logs.dart';
 import 'package:alhiit/core/models/timer_type.dart';
 import 'package:alhiit/core/services/music_player_service.dart';
@@ -47,6 +50,7 @@ class RunTimerState extends State<RunTimer> {
   late SharedPreferences prefs;
   late TimerListModelAnimated<TimerListTileModel> intervalTiles;
   late TimerListModelAnimated<TimerListTileModel> removedTiles;
+  late List<IntervalInfo> _infos;
 
   @override
   void initState() {
@@ -54,6 +58,7 @@ class RunTimerState extends State<RunTimer> {
     Log.info("starting workout: ${widget.timer.name}");
     WakelockPlus.enable();
     loadPreferences();
+    _infos = describeIntervals(widget.timer, widget.intervals);
     _saveVoiceAnnouncements();
     MusicPlayerService.startIfConfigured();
     _controllerCenter =
@@ -134,25 +139,14 @@ class RunTimerState extends State<RunTimer> {
     _paused ? WakelockPlus.disable() : WakelockPlus.enable();
   }
 
-  Color backgroundColor(String state) {
-    switch (state) {
-      case 'Get Ready':
-        return Colors.black;
-      case 'Warmup':
-        return Colors.orange;
-      case 'Work':
-        return Colors.green;
-      case 'Rest':
-        return Colors.red;
-      case 'Cooldown':
-        return Colors.blue;
-      case 'Break':
-        return Colors.teal;
-      case 'Pause':
-        return Colors.deepOrange;
-      default:
-        return Colors.green;
+  /// Background of the current interval, from the phase colours chosen in
+  /// Settings (the interval kind, not its editable name).
+  Color backgroundColor(int intervalIndex) {
+    final colors = context.watch<PhaseColorsProvider>();
+    if (intervalIndex < 0 || intervalIndex >= _infos.length) {
+      return colors.colorOf(Phase.work);
     }
+    return colors.colorOfKind(_infos[intervalIndex].kind);
   }
 
   @override
@@ -205,7 +199,7 @@ class RunTimerState extends State<RunTimer> {
               return Stack(
                 children: [
                   Container(
-                    color: backgroundColor(timerState.status),
+                    color: backgroundColor(timerState.currentInterval),
                     child: AnnotatedRegion<SystemUiOverlayStyle>(
                       value: SystemUiOverlayStyle.light,
                       child: SafeArea(child: workoutView),

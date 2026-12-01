@@ -1,3 +1,4 @@
+import 'package:alhiit/core/ui/brush_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:alhiit/features/settings/ui/settings.dart';
 
@@ -17,7 +18,7 @@ class _ListTimersAppBarState extends State<ListTimersAppBar> {
     return AppBar(
       actions: [
         IconButton(
-          icon: const Icon(Icons.settings),
+          icon: const Icon(BrushIcons.settings),
           onPressed: () {
             Navigator.of(context).push(
               MaterialPageRoute(

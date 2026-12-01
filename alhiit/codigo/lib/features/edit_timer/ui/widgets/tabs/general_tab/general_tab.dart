@@ -1,3 +1,4 @@
+import 'package:alhiit/core/ui/brush_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_material_color_picker/flutter_material_color_picker.dart';
 import 'package:alhiit/core/logs/logs.dart';
@@ -67,7 +68,7 @@ class GeneralTab extends StatelessWidget {
             ListTile(
               key: const Key("color-picker"),
               title: const Text('Color'),
-              leading: const Icon(Icons.color_lens),
+              leading: const Icon(BrushIcons.color_lens),
               trailing: Container(
                 width: 20,
                 height: 20,
@@ -101,14 +102,14 @@ class GeneralTab extends StatelessWidget {
               },
             ),
             ListTile(
-              leading: Icon(Icons.timer_10_select_rounded),
+              leading: Icon(BrushIcons.timer_10_select_rounded),
               key: const Key("timer-display-toggle"),
               title: const Text('Formato del tiempo'),
               subtitle: Text(provider.timer.showMinutes == 1
                   ? "Vista en minutos"
                   : "Vista en segundos"),
               // widget.timer.showMinutes == 1 ? "Vista en minutos" : "Vista en segundos",
-              trailing: Icon(Icons.arrow_forward_ios),
+              trailing: Icon(BrushIcons.arrow_forward_ios),
               onTap: () async {
                 await showDialog(
                   context: context,
@@ -194,7 +195,7 @@ class GeneralTab extends StatelessWidget {
               key: const Key("active-intervals"),
               title: const Text('Tandas por serie'),
               subtitle: Text('Nº de intervalos de trabajo'),
-              leading: const Icon(Icons.flag),
+              leading: const Icon(BrushIcons.flag),
               trailing: SizedBox(
                 width: 80,
                 child: TextFormField(
@@ -229,7 +230,7 @@ class GeneralTab extends StatelessWidget {
               key: const Key("work-time"),
               title: const Text('Trabajo'),
               subtitle: Text('Obligatorio'),
-              leading: const Icon(Icons.fitness_center),
+              leading: const Icon(BrushIcons.fitness_center),
               trailing: FittedBox(
                 fit: BoxFit.contain,
                 child: UnitNumberInput(
@@ -253,7 +254,7 @@ class GeneralTab extends StatelessWidget {
               key: const Key("rest-time"),
               title: const Text('Descanso entre tandas'),
               subtitle: Text('Opcional · 0 = tandas seguidas'),
-              leading: const Icon(Icons.timer),
+              leading: const Icon(BrushIcons.timer),
               trailing: FittedBox(
                 fit: BoxFit.contain,
                 child: UnitNumberInput(
@@ -274,7 +275,7 @@ class GeneralTab extends StatelessWidget {
               key: const Key("get-ready"),
               title: const Text('Preparación'),
               subtitle: Text('Opcional, 10 s por defecto'),
-              leading: const Icon(Icons.flag),
+              leading: const Icon(BrushIcons.flag),
               trailing: FittedBox(
                 fit: BoxFit.contain,
                 child: UnitNumberInput(
@@ -294,7 +295,7 @@ class GeneralTab extends StatelessWidget {
               key: const Key("warm-up"),
               title: const Text('Calentamiento'),
               subtitle: Text('Opcional'),
-              leading: const Icon(Icons.emoji_people),
+              leading: const Icon(BrushIcons.emoji_people),
               trailing: FittedBox(
                 fit: BoxFit.contain,
                 child: UnitNumberInput(
@@ -314,7 +315,7 @@ class GeneralTab extends StatelessWidget {
               key: const Key("cool-down"),
               title: const Text('Enfriamiento'),
               subtitle: Text('Opcional'),
-              leading: const Icon(Icons.ac_unit),
+              leading: const Icon(BrushIcons.ac_unit),
               trailing: FittedBox(
                 fit: BoxFit.contain,
                 child: UnitNumberInput(
@@ -334,7 +335,7 @@ class GeneralTab extends StatelessWidget {
               key: const Key("restarts"),
               title: const Text('Repeticiones de la serie'),
               subtitle: Text('0 = una serie · 3 = 4 series en total'),
-              leading: const Icon(Icons.replay),
+              leading: const Icon(BrushIcons.replay),
               trailing: SizedBox(
                 width: 80,
                 child: TextFormField(
@@ -361,7 +362,7 @@ class GeneralTab extends StatelessWidget {
               key: const Key("break"),
               title: const Text('Descanso tras cada serie'),
               subtitle: Text('Opcional · también después de la última'),
-              leading: const Icon(Icons.snooze),
+              leading: const Icon(BrushIcons.snooze),
               trailing: FittedBox(
                 fit: BoxFit.contain,
                 child: UnitNumberInput(

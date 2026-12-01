@@ -1,3 +1,4 @@
+import 'package:alhiit/core/ui/brush_icons.dart';
 import 'package:flutter/material.dart';
 // Import the TimerType model — adjust the path to match your project.
 import 'package:alhiit/core/models/timer_type.dart';
@@ -58,7 +59,7 @@ class _ExportBottomSheetState extends State<ExportBottomSheet> {
                 child: Row(
                   children: [
                     Icon(
-                      Icons.download,
+                      BrushIcons.download,
                     ),
                     Padding(
                       padding: EdgeInsets.fromLTRB(15, 0, 0, 0),
@@ -102,7 +103,7 @@ class _ExportBottomSheetState extends State<ExportBottomSheet> {
                 padding: EdgeInsets.fromLTRB(25, 15, 15, 15),
                 child: Row(
                   children: [
-                    Icon(Icons.share),
+                    Icon(BrushIcons.share),
                     Padding(
                       padding: EdgeInsets.fromLTRB(15, 0, 0, 0),
                       child: Text(

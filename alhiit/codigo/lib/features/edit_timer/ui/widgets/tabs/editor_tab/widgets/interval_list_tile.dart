@@ -1,3 +1,4 @@
+import 'package:alhiit/core/ui/brush_icons.dart';
 import 'package:alhiit/core/utils/display_names.dart';
 import 'package:flutter/material.dart';
 import 'package:alhiit/core/models/interval_display_model.dart';
@@ -63,7 +64,7 @@ class IntervalListTile extends StatelessWidget {
                       filled: true,
                       fillColor: const Color.fromARGB(51, 0, 0, 0),
                       suffix: const Icon(
-                        Icons.edit,
+                        BrushIcons.edit,
                         size: 20,
                         color: Colors.white70,
                       ),

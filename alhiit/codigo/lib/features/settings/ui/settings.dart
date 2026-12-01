@@ -1,9 +1,11 @@
 // settings_page.dart
+import 'package:alhiit/core/ui/brush_icons.dart';
 import 'package:background_hiit_timer/utils/voice.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_material_color_picker/flutter_material_color_picker.dart';
 import 'package:alhiit/core/providers/theme_provider/theme_provider.dart';
 import 'package:alhiit/core/services/music_player_service.dart';
+import 'package:alhiit/features/settings/ui/phase_colors_page.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:settings_ui/settings_ui.dart';
@@ -60,7 +62,7 @@ class SettingsPage extends StatelessWidget {
             title: const Text('Apariencia'),
             tiles: [
               SettingsTile(
-                leading: const Icon(Icons.brightness_6_outlined),
+                leading: const Icon(BrushIcons.brightness_6_outlined),
                 title: const Text('Tema'),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -72,14 +74,14 @@ class SettingsPage extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    const Icon(Icons.chevron_right),
+                    const Icon(BrushIcons.chevron_right),
                   ],
                 ),
                 onPressed: (context) => _showThemePicker(context),
               ),
               CustomSettingsTile(
                 child: _InkTile(ListTile(
-                  leading: const Icon(Icons.palette_outlined),
+                  leading: const Icon(BrushIcons.palette_outlined),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 25),
                   title: const Text('Color de énfasis'),
                   subtitle: const Text('Color principal de la app'),
@@ -88,6 +90,23 @@ class SettingsPage extends StatelessWidget {
                     circleSize: 32,
                   ),
                   onTap: () => _showColorPicker(context, seedColor),
+                )),
+              ),
+            ],
+          ),
+          SettingsSection(
+            title: const Text('Entrenamiento'),
+            tiles: [
+              CustomSettingsTile(
+                child: _InkTile(ListTile(
+                  key: const Key('phaseColorsTile'),
+                  leading: const Icon(BrushIcons.color_lens),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 25),
+                  title: const Text('Colores del entreno'),
+                  subtitle: const Text('Color de cada fase: trabajo, descansos…'),
+                  trailing: const Icon(BrushIcons.chevron_right),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => const PhaseColorsPage())),
                 )),
               ),
             ],
@@ -104,10 +123,10 @@ class SettingsPage extends StatelessWidget {
             title: const Text('Acerca de'),
             tiles: [
               SettingsTile(
-                leading: const Icon(Icons.code),
+                leading: const Icon(BrushIcons.code),
                 title: const Text('Basada en OpenHIIT'),
                 description: const Text('Licencia MIT · © Abby Mabe'),
-                trailing: const Icon(Icons.open_in_new),
+                trailing: const Icon(BrushIcons.open_in_new),
                 onPressed: (context) async {
                   final Uri url =
                       Uri.parse('https://github.com/a-mabe/OpenHIIT');
@@ -117,7 +136,7 @@ class SettingsPage extends StatelessWidget {
                 },
               ),
               SettingsTile(
-                leading: const Icon(Icons.info_outline),
+                leading: const Icon(BrushIcons.info_outline),
                 title: const Text('Versión'),
                 trailing: FutureBuilder<PackageInfo>(
                   future: PackageInfo.fromPlatform(),
@@ -206,7 +225,7 @@ class _VoiceAnnouncementsTileState extends State<_VoiceAnnouncementsTile> {
   Widget build(BuildContext context) {
     return SwitchListTile(
       key: const Key('voiceAnnouncementsSwitch'),
-      secondary: const Icon(Icons.record_voice_over_outlined),
+      secondary: const Icon(BrushIcons.record_voice_over_outlined),
       contentPadding: const EdgeInsets.symmetric(horizontal: 25),
       title: const Text('Anuncios por voz'),
       subtitle: const Text('Dice en voz alta la serie y la tanda actuales'),
@@ -289,11 +308,11 @@ class _MusicStartTileState extends State<_MusicStartTile> {
   Widget build(BuildContext context) {
     return ListTile(
       key: const Key('musicStartTile'),
-      leading: const Icon(Icons.queue_music),
+      leading: const Icon(BrushIcons.queue_music),
       contentPadding: const EdgeInsets.symmetric(horizontal: 25),
       title: const Text('Música al empezar el entreno'),
       subtitle: Text(_choice.label),
-      trailing: const Icon(Icons.chevron_right),
+      trailing: const Icon(BrushIcons.chevron_right),
       onTap: _pick,
     );
   }

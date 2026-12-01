@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:alhiit/core/providers/interval_provider/interval_provider.dart';
+import 'package:alhiit/core/providers/phase_colors_provider.dart';
 import 'package:alhiit/core/providers/timer_creation_provider/timer_creation_provider.dart';
 import 'package:alhiit/core/providers/theme_provider/theme_provider.dart';
 import 'package:alhiit/features/home/ui/home.dart';
@@ -31,6 +32,11 @@ void main() async {
     final license = await rootBundle.loadString('google_fonts/OFL.txt');
     yield LicenseEntryWithLineBreaks(['google_fonts'], license);
   });
+  LicenseRegistry.addLicense(() async* {
+    final license = await rootBundle
+        .loadString('assets/fonts/PermanentMarker-LICENSE.txt');
+    yield LicenseEntryWithLineBreaks(['Permanent Marker (font)'], license);
+  });
 
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge, overlays: [
     SystemUiOverlay.top,
@@ -41,17 +47,24 @@ void main() async {
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
       systemNavigationBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.dark,
-      statusBarBrightness: Brightness.light,
+      // Light icons: the default theme is black (screens with an AppBar
+      // adjust this automatically).
+      statusBarIconBrightness: Brightness.light,
+      statusBarBrightness: Brightness.dark,
     ),
   );
 
   final themeProvider = ThemeProvider();
   await themeProvider.loadFromPrefs();
+  final phaseColors = PhaseColorsProvider();
+  await phaseColors.loadFromPrefs();
 
   runApp(
-    ChangeNotifierProvider.value(
-      value: themeProvider,
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: themeProvider),
+        ChangeNotifierProvider.value(value: phaseColors),
+      ],
       child: const WorkoutTimer(),
     ),
   );

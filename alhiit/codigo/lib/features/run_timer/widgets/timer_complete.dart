@@ -1,3 +1,5 @@
+import 'package:alhiit/core/providers/theme_provider/theme_provider.dart';
+import 'package:alhiit/core/ui/brush_icons.dart';
 import 'dart:math';
 
 import 'package:confetti/confetti.dart';
@@ -84,8 +86,8 @@ class TimerCompleteState extends State<TimerComplete> {
                 '¡Buen trabajo!',
                 style: TextStyle(
                     color: Colors.white,
-                    fontSize: 30.0,
-                    fontWeight: FontWeight.bold),
+                    fontSize: 40.0,
+                    fontFamily: markerFont),
               ),
               Text(
                 'Completado: ${widget.timerName}',
@@ -106,7 +108,7 @@ class TimerCompleteState extends State<TimerComplete> {
                 style: ButtonStyle(
                     backgroundColor: WidgetStatePropertyAll(
                         const Color.fromARGB(123, 0, 0, 0))),
-                icon: const Icon(Icons.arrow_back, color: Colors.white),
+                icon: const Icon(BrushIcons.arrow_back, color: Colors.white),
                 label: const Text('Volver   ',
                     style: TextStyle(color: Colors.white)),
               ),
@@ -119,7 +121,7 @@ class TimerCompleteState extends State<TimerComplete> {
                 style: ButtonStyle(
                     backgroundColor: WidgetStatePropertyAll(
                         const Color.fromARGB(123, 0, 0, 0))),
-                icon: const Icon(Icons.restart_alt, color: Colors.white),
+                icon: const Icon(BrushIcons.restart_alt, color: Colors.white),
                 label: const Text('Repetir',
                     style: TextStyle(color: Colors.white)),
               ),

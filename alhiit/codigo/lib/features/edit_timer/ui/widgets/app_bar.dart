@@ -1,3 +1,4 @@
+import 'package:alhiit/core/ui/brush_icons.dart';
 import 'package:flutter/material.dart';
 
 class EditTimerAppBar extends StatefulWidget implements PreferredSizeWidget {
@@ -22,7 +23,7 @@ class EditTimerAppBarState extends State<EditTimerAppBar> {
       backgroundColor: Theme.of(context).primaryColor,
       actions: [
         PopupMenuButton<String>(
-          icon: const Icon(Icons.more_vert),
+          icon: const Icon(BrushIcons.more_vert),
           onSelected: (value) {
             // Handle menu selection
           },
@@ -31,7 +32,7 @@ class EditTimerAppBarState extends State<EditTimerAppBar> {
               value: 'Copy',
               child: Row(
                 children: [
-                  Icon(Icons.copy, size: 20),
+                  Icon(BrushIcons.copy, size: 20),
                   SizedBox(width: 8),
                   Text('Copiar'),
                 ],
@@ -41,7 +42,7 @@ class EditTimerAppBarState extends State<EditTimerAppBar> {
               value: 'Delete',
               child: Row(
                 children: [
-                  Icon(Icons.delete, size: 20),
+                  Icon(BrushIcons.delete, size: 20),
                   SizedBox(width: 8),
                   Text('Eliminar'),
                 ],

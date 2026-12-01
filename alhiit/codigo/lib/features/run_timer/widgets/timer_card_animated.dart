@@ -1,3 +1,4 @@
+import 'package:alhiit/core/providers/theme_provider/theme_provider.dart';
 import 'package:alhiit/core/utils/display_names.dart';
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
@@ -125,7 +126,10 @@ class TimerCardItemAnimated extends StatelessWidget {
                         maxLines: 2,
                         minFontSize: 20,
                         maxFontSize: 20000,
-                        style: TextStyle(fontSize: 20000, color: fontColor),
+                        style: TextStyle(
+                            fontSize: 20000,
+                            color: fontColor,
+                            fontFamily: markerFont),
                       ))),
               // Time allotted to the interval.
               Expanded(

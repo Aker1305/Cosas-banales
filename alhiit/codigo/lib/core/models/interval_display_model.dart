@@ -1,3 +1,5 @@
+import 'package:alhiit/core/models/interval_info.dart';
+
 class IntervalDisplayModel {
   final int index;
 
@@ -13,6 +15,9 @@ class IntervalDisplayModel {
   /// Last interval of a serie (break or rest between series).
   final bool endsSet;
 
+  /// What the interval is (for its colour).
+  final IntervalKind kind;
+
   IntervalDisplayModel({
     required this.index,
     required this.activeIndex,
@@ -21,5 +26,6 @@ class IntervalDisplayModel {
     this.showMinutes = false,
     this.isPart = false,
     this.endsSet = false,
+    this.kind = IntervalKind.work,
   });
 }

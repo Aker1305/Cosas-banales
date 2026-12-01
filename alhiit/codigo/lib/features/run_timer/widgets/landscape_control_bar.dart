@@ -1,3 +1,4 @@
+import 'package:alhiit/core/ui/brush_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:alhiit/features/run_timer/widgets/volume_bar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -65,7 +66,7 @@ class LandscapeControlBarState extends State<LandscapeControlBar> {
                 icon: Icon(
                   key: const Key('volume'),
                   size: MediaQuery.of(context).size.width > 600 ? 50 : 35,
-                  widget.changeVolume ? Icons.close : Icons.volume_up,
+                  widget.changeVolume ? BrushIcons.close : BrushIcons.volume_up,
                   color: Colors.white,
                 ),
                 onPressed: widget.onAdjustVolume,
@@ -73,7 +74,7 @@ class LandscapeControlBarState extends State<LandscapeControlBar> {
               IconButton(
                 key: const Key('skip_previous'),
                 tooltip: 'Anterior',
-                icon: Icon(Icons.skip_previous,
+                icon: Icon(BrushIcons.skip_previous,
                     size: MediaQuery.of(context).size.width > 600 ? 45 : 30,
                     color: Colors.white),
                 onPressed: widget.onSkipPrevious,
@@ -83,7 +84,7 @@ class LandscapeControlBarState extends State<LandscapeControlBar> {
                 tooltip: 'Pausa',
                 icon: Icon(
                   size: MediaQuery.of(context).size.width > 600 ? 60 : 45,
-                  widget.paused ? Icons.play_arrow : Icons.pause,
+                  widget.paused ? BrushIcons.play_arrow : BrushIcons.pause,
                   color: Colors.white,
                 ),
                 onPressed: widget.onTogglePlayPause,
@@ -91,7 +92,7 @@ class LandscapeControlBarState extends State<LandscapeControlBar> {
               IconButton(
                 key: const Key('skip_next'),
                 tooltip: 'Siguiente',
-                icon: Icon(Icons.skip_next,
+                icon: Icon(BrushIcons.skip_next,
                     size: MediaQuery.of(context).size.width > 600 ? 45 : 30,
                     color: Colors.white),
                 onPressed: widget.onSkipNext,
@@ -99,7 +100,7 @@ class LandscapeControlBarState extends State<LandscapeControlBar> {
               IconButton(
                 key: const Key('restart'),
                 tooltip: 'Reiniciar',
-                icon: Icon(Icons.restart_alt,
+                icon: Icon(BrushIcons.restart_alt,
                     size: MediaQuery.of(context).size.width > 600 ? 50 : 35,
                     color: Colors.white),
                 onPressed: () {

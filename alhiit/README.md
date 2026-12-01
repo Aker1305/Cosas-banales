@@ -5,7 +5,7 @@
 Temporizador de intervalos para Android, de uso personal, en español de España.
 Parte del código de [OpenHIIT](https://github.com/a-mabe/OpenHIIT)
 (licencia MIT, © Abby Mabe), pero es una app propia: identificador
-`com.aker1305.alhiit`, versión 1.0.0.
+`com.aker1305.alhiit`, versión 1.1.0.
 
 ## Funciones
 
@@ -19,7 +19,17 @@ Parte del código de [OpenHIIT](https://github.com/a-mabe/OpenHIIT)
 - **Música al empezar** (Ajustes → Audio → Música al empezar el entreno):
   al iniciar un entreno pulsa «Play» en la app elegida (Spotify, reproductor de
   archivos locales…) o en el último reproductor usado.
-- Icono propio: A roja a brochazos sobre negro (también en la notificación).
+- **Imagen propia**:
+  - Icono: A roja a brochazos sobre negro (también en la notificación).
+  - Títulos con letra de rotulador (Permanent Marker, licencia Apache 2.0).
+  - Iconos dentro de la app dibujados a pincel (fuente propia `AlHiitIcons`).
+  - Tema negro y rojo por defecto; modo claro y color de énfasis en Ajustes.
+- **Colores del entreno** (Ajustes → Entrenamiento): color de fondo de cada fase
+  (preparación, calentamiento, trabajo, pausa entre partes, descanso entre tandas,
+  descanso de serie, enfriamiento), con «Restaurar» para volver a la paleta AlHiit.
+
+<img src="capturas/entreno.png" width="220" alt="Pantalla de entreno">
+<img src="capturas/colores.png" width="220" alt="Colores del entreno">
 
 Terminología: **serie** = una vuelta completa; **tanda** = cada intervalo de
 trabajo de la serie; **parte** = cada tramo de una tanda asimétrica.
@@ -28,14 +38,15 @@ trabajo de la serie; **parte** = cada tramo de una tanda asimétrica.
 
 | Carpeta | Qué es |
 |---|---|
-| `apk/` | `AlHiit-1.0.0.apk` listo para instalar y su SHA-256. |
+| `apk/` | `AlHiit-1.1.0.apk` listo para instalar y su SHA-256. |
+| `capturas/` | Capturas de pantalla e iconos. |
 | `codigo/` | Código fuente completo (Flutter, solo Android). |
-| `historial/` | Los 11 cambios desde OpenHIIT (commit `f95cf50`), como parches de git. |
+| `historial/` | Los 12 cambios desde OpenHIIT (commit `f95cf50`), como parches de git. |
 | `icono.png` | Icono a 1024 × 1024 px. |
 
 ## Instalar
 
-1. Descargar `apk/AlHiit-1.0.0.apk` en el móvil y abrirlo.
+1. Descargar `apk/AlHiit-1.1.0.apk` en el móvil y abrirlo.
 2. Permitir «Instalar apps desconocidas» si Android lo pide.
 3. Requisitos: Android 7.0 o superior y la voz en español instalada en
    Ajustes → Sistema → Idioma → Salida de texto a voz.
@@ -95,7 +106,7 @@ cd codigo
 #   storeFile=/ruta/a/openhiit-es.jks
 flutter pub get
 flutter test
-flutter build apk --release --build-number=2 --android-skip-build-dependency-validation
+flutter build apk --release --build-number=3 --android-skip-build-dependency-validation
 ```
 
 - Subir `--build-number` (y la versión en `pubspec.yaml` si se quiere) en cada
@@ -104,6 +115,8 @@ flutter build apk --release --build-number=2 --android-skip-build-dependency-val
   proyecto usa Android Gradle Plugin 8.9.1 y esa versión de Flutter pide 8.11.1.
 - Al compilar, Flutter puede añadir líneas automáticas a `android/gradle.properties`.
 - El icono se genera con `tool/icon/brush_a.py` y `dart run flutter_launcher_icons`.
+- Los iconos internos se generan con `python3 tool/icon/brush_icons.py .`
+  (crea `assets/fonts/AlHiitIcons.otf` y `lib/core/ui/brush_icons.dart`).
 
 ## Código
 
@@ -113,8 +126,9 @@ flutter build apk --release --build-number=2 --android-skip-build-dependency-val
   intervalos con su ficha (tipo, serie, tanda, parte).
 - `lib/core/services/music_player_service.dart` y
   `android/app/src/main/kotlin/com/aker1305/alhiit/MusicPlayers.kt`: música.
-- Tests: `codigo/test/` (25 tests: intervalos, voz, serie asimétrica, migración de
-  base de datos, formulario y música).
+- `lib/core/providers/phase_colors_provider.dart`: colores de las fases.
+- Tests: `codigo/test/` (27 tests: intervalos, voz, serie asimétrica, migración de
+  base de datos, formulario, música y colores).
 
 ## Licencia
 
@@ -126,4 +140,4 @@ Ajustes → Acerca de → «Basada en OpenHIIT».
 
 - Verificado con tests automáticos y análisis estático. Los tests de integración
   (necesitan dispositivo) no se han ejecutado.
-- 1.0.0 pendiente de probar en el móvil, sobre todo la música.
+- 1.0.0 y 1.1.0 pendientes de probar en el móvil (música, nueva imagen).

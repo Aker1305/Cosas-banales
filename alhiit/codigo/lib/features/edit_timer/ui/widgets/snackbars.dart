@@ -1,3 +1,4 @@
+import 'package:alhiit/core/ui/brush_icons.dart';
 import 'package:flutter/material.dart';
 
 /// Shows an error SnackBar. Call from any widget with a valid [BuildContext]:
@@ -20,7 +21,7 @@ void showErrorToast(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       content: Row(
         children: [
-          const Icon(Icons.error_outline, color: Colors.white),
+          const Icon(BrushIcons.error_outline, color: Colors.white),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
@@ -59,7 +60,7 @@ void showInfoToast(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       content: Row(
         children: [
-          const Icon(Icons.info_outline, color: Colors.white),
+          const Icon(BrushIcons.info_outline, color: Colors.white),
           const SizedBox(width: 12),
           Expanded(
             child: Text(

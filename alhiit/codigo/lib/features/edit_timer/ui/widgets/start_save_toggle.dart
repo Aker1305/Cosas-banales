@@ -1,3 +1,4 @@
+import 'package:alhiit/core/ui/brush_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
 
@@ -21,13 +22,13 @@ class StartSaveToggle extends StatelessWidget {
     final (color, icon, labelWidget, enabled) = switch (state) {
       StartSaveState.save => (
           Colors.blue,
-          const Icon(Icons.save),
+          const Icon(BrushIcons.save),
           const Text('Guardar'),
           true,
         ),
       StartSaveState.start => (
           Colors.green,
-          const Icon(Icons.play_arrow),
+          const Icon(BrushIcons.play_arrow),
           Shimmer.fromColors(
             baseColor: Colors.white,
             highlightColor: const Color.fromARGB(255, 155, 187, 162),

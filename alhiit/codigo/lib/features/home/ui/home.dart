@@ -1,3 +1,4 @@
+import 'package:alhiit/core/ui/brush_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:alhiit/core/logs/logs.dart';
 import 'package:alhiit/core/models/timer_type.dart';
@@ -174,7 +175,7 @@ class _ListTimersPageState extends State<ListTimersPage> {
         Visibility(
           visible: timers.isNotEmpty,
           child: NavBarIconButton(
-            icon: Icons.upload,
+            icon: BrushIcons.upload,
             label: 'Exportar',
             fontSize: 11,
             spacing: 0,
@@ -187,7 +188,7 @@ class _ListTimersPageState extends State<ListTimersPage> {
         ),
         const Spacer(),
         NavBarIconButton(
-          icon: Icons.download,
+          icon: BrushIcons.download,
           label: 'Importar',
           fontSize: 11,
           spacing: 0,
@@ -201,7 +202,7 @@ class _ListTimersPageState extends State<ListTimersPage> {
         ),
         const Spacer(),
         NavBarIconButton(
-          icon: Icons.add_circle,
+          icon: BrushIcons.add_circle,
           iconColor: Theme.of(context).colorScheme.primary,
           label: 'Nuevo',
           keyLabel: 'new-timer',
@@ -242,7 +243,7 @@ class _ListTimersPageState extends State<ListTimersPage> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 15),
               child: NavBarIconButton(
-                icon: Icons.add_circle,
+                icon: BrushIcons.add_circle,
                 iconSize: 25,
                 iconColor: Theme.of(context).colorScheme.primary,
                 label: 'Nuevo',
@@ -264,7 +265,7 @@ class _ListTimersPageState extends State<ListTimersPage> {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 15),
                 child: NavBarIconButton(
-                  icon: Icons.upload,
+                  icon: BrushIcons.upload,
                   iconSize: 25,
                   label: 'Exportar',
                   verticalPadding: 8,
@@ -278,7 +279,7 @@ class _ListTimersPageState extends State<ListTimersPage> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 15),
               child: NavBarIconButton(
-                icon: Icons.download,
+                icon: BrushIcons.download,
                 iconSize: 25,
                 label: 'Importar',
                 verticalPadding: 8,
@@ -292,7 +293,7 @@ class _ListTimersPageState extends State<ListTimersPage> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 15),
               child: NavBarIconButton(
-                icon: Icons.settings,
+                icon: BrushIcons.settings,
                 iconSize: 25,
                 verticalPadding: 8,
                 onPressed: () {

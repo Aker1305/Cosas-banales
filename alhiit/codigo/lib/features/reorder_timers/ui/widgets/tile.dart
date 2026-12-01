@@ -1,3 +1,4 @@
+import 'package:alhiit/core/ui/brush_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:alhiit/core/models/timer_type.dart';
 
@@ -63,7 +64,7 @@ class ListTimersTileState extends State<ListTimersTile> {
         minVerticalPadding: 15.0,
         trailing: ReorderableDragStartListener(
           index: widget.timer.timerIndex,
-          child: const Icon(Icons.drag_handle),
+          child: const Icon(BrushIcons.drag_handle),
         ),
       ),
     );

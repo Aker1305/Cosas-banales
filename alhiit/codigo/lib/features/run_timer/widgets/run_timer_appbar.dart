@@ -1,3 +1,4 @@
+import 'package:alhiit/core/ui/brush_icons.dart';
 import 'package:flutter/material.dart';
 
 class RunTimerAppBar extends StatefulWidget {
@@ -28,7 +29,7 @@ class RunTimerAppBarState extends State<RunTimerAppBar> {
               height: 50,
               child: Icon(
                 color: Colors.white,
-                Icons.arrow_back,
+                BrushIcons.arrow_back,
                 size: MediaQuery.of(context).orientation == Orientation.portrait
                     ? 50
                     : 30,

@@ -1,3 +1,4 @@
+import 'package:alhiit/core/ui/brush_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:alhiit/core/models/timer_type.dart';
 
@@ -75,7 +76,7 @@ Total - ${(widget.timer.totalTime / 60).round()} minutos'''),
           },
           trailing: ReorderableDragStartListener(
             index: widget.index,
-            child: const Icon(Icons.drag_handle),
+            child: const Icon(BrushIcons.drag_handle),
           ),
         ));
   }

@@ -1,3 +1,4 @@
+import 'package:alhiit/core/ui/brush_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:alhiit/core/models/asymmetric_settings.dart';
@@ -162,7 +163,7 @@ class _AsymmetricSectionState extends State<AsymmetricSection> {
       children: [
         SwitchListTile(
           key: const Key("asymmetric-switch"),
-          secondary: const Icon(Icons.stacked_bar_chart),
+          secondary: const Icon(BrushIcons.stacked_bar_chart),
           title: const Text('Serie asimétrica'),
           subtitle:
               const Text('Divide cada tanda en partes de distinta duración'),
@@ -193,7 +194,7 @@ class _AsymmetricSectionState extends State<AsymmetricSection> {
                       _rows[i].seconds, Key("asymmetric-part-seconds-$i")),
                   IconButton(
                     tooltip: 'Quitar parte',
-                    icon: const Icon(Icons.remove_circle_outline),
+                    icon: const Icon(BrushIcons.remove_circle_outline),
                     onPressed: () => _removePart(i),
                   ),
                 ],
@@ -206,7 +207,7 @@ class _AsymmetricSectionState extends State<AsymmetricSection> {
               child: TextButton.icon(
                 key: const Key("asymmetric-add-part"),
                 onPressed: _addPart,
-                icon: const Icon(Icons.add),
+                icon: const Icon(BrushIcons.add),
                 label: const Text('Añadir parte'),
               ),
             ),

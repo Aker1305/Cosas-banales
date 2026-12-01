@@ -1,3 +1,5 @@
+import 'package:alhiit/core/providers/phase_colors_provider.dart';
+import 'package:alhiit/core/ui/brush_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:alhiit/core/models/interval_display_model.dart';
 import 'package:alhiit/core/providers/timer_creation_provider/timer_creation_provider.dart';
@@ -55,7 +57,10 @@ class EditorTab extends StatelessWidget {
               final tile = IntervalListTile(
                 formFieldKey: 'activity-${interval.activeIndex - 1}',
                 interval: interval,
-                backgroundColor: getIntervalColor(interval.name).withAlpha(200),
+                backgroundColor: context
+                    .watch<PhaseColorsProvider>()
+                    .colorOfKind(interval.kind)
+                    .withAlpha(220),
                 editing: true,
                 nameController: interval.activeIndex != 0
                     ? controllers[interval.activeIndex - 1]
@@ -86,7 +91,7 @@ class EditorTab extends StatelessWidget {
                           mainAxisSize:
                               MainAxisSize.min, // keep row centered & tight
                           children: [
-                            const Icon(Icons.replay, size: 24),
+                            const Icon(BrushIcons.replay, size: 24),
                             const SizedBox(
                                 width: 8), // spacing between icon and text
                             Text(
@@ -109,7 +114,7 @@ class EditorTab extends StatelessWidget {
           );
         } else if (snapshot.hasError) {
           children = <Widget>[
-            const Icon(Icons.error_outline, color: Colors.red, size: 60),
+            const Icon(BrushIcons.error_outline, color: Colors.red, size: 60),
             Padding(
               padding: const EdgeInsets.only(top: 16),
               child: Text('Error: ${snapshot.error}'),

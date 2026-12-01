@@ -1,3 +1,4 @@
+import 'package:alhiit/core/ui/brush_icons.dart';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -131,7 +132,7 @@ class _ListTimersReorderableListState extends State<ListTimersReorderableList> {
               child: Container(
                 alignment: Alignment.centerRight,
                 padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: const Icon(Icons.delete, color: Colors.white),
+                child: const Icon(BrushIcons.delete, color: Colors.white),
               ),
             ),
             child: ListTimersTile(

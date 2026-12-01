@@ -1,3 +1,4 @@
+import 'package:alhiit/core/ui/brush_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:alhiit/core/utils/display_names.dart';
@@ -319,8 +320,8 @@ class _EditTimerState extends State<EditTimer> with TickerProviderStateMixin {
   Widget _buildKebabMenu({bool horizontal = false}) {
     return PopupMenuButton<int>(
       icon: horizontal
-          ? const Icon(Icons.more_horiz)
-          : const Icon(Icons.more_vert),
+          ? const Icon(BrushIcons.more_horiz)
+          : const Icon(BrushIcons.more_vert),
       onSelected: (item) async {
         if (item == 0) {
           if (buttonState == StartSaveState.save) {
@@ -391,7 +392,7 @@ class _EditTimerState extends State<EditTimer> with TickerProviderStateMixin {
           value: 0,
           child: Row(
             children: const [
-              Icon(Icons.content_copy),
+              Icon(BrushIcons.content_copy),
               SizedBox(width: 8),
               Text('Copiar'),
             ],
@@ -401,7 +402,7 @@ class _EditTimerState extends State<EditTimer> with TickerProviderStateMixin {
           value: 1,
           child: Row(
             children: const [
-              Icon(Icons.share),
+              Icon(BrushIcons.share),
               SizedBox(width: 8),
               Text('Exportar'),
             ],
@@ -411,7 +412,7 @@ class _EditTimerState extends State<EditTimer> with TickerProviderStateMixin {
           value: 2,
           child: Row(
             children: const [
-              Icon(Icons.delete),
+              Icon(BrushIcons.delete),
               SizedBox(width: 8),
               Text('Eliminar'),
             ],
@@ -431,17 +432,17 @@ class _EditTimerState extends State<EditTimer> with TickerProviderStateMixin {
             Tab(
                 key: Key('general-tab'),
                 icon: Icon(
-                  Icons.timer,
+                  BrushIcons.timer,
                 )),
             Tab(
                 key: Key('sound-tab'),
                 icon: Icon(
-                  Icons.music_note,
+                  BrushIcons.music_note,
                 )),
             Tab(
                 key: Key('edit-tab'),
                 icon: Icon(
-                  Icons.fitness_center,
+                  BrushIcons.fitness_center,
                 )),
           ],
         ),
@@ -461,7 +462,7 @@ class _EditTimerState extends State<EditTimer> with TickerProviderStateMixin {
         children: [
           NavigationRail(
             leading: IconButton(
-              icon: const Icon(Icons.arrow_back),
+              icon: const Icon(BrushIcons.arrow_back),
               onPressed: () {
                 Navigator.of(context).maybePop();
               },
@@ -473,11 +474,11 @@ class _EditTimerState extends State<EditTimer> with TickerProviderStateMixin {
             labelType: NavigationRailLabelType.all,
             destinations: const [
               NavigationRailDestination(
-                  icon: Icon(Icons.timer), label: Text('General')),
+                  icon: Icon(BrushIcons.timer), label: Text('General')),
               NavigationRailDestination(
-                  icon: Icon(Icons.music_note), label: Text('Sonidos')),
+                  icon: Icon(BrushIcons.music_note), label: Text('Sonidos')),
               NavigationRailDestination(
-                  icon: Icon(Icons.fitness_center), label: Text('Intervalos')),
+                  icon: Icon(BrushIcons.fitness_center), label: Text('Intervalos')),
             ],
             trailing: _buildKebabMenu(horizontal: true),
           ),
