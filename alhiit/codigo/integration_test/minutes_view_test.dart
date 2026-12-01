@@ -2,8 +2,8 @@ import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:openhiit/core/providers/theme_provider/theme_provider.dart';
-import 'package:openhiit/main.dart';
+import 'package:alhiit/core/providers/theme_provider/theme_provider.dart';
+import 'package:alhiit/main.dart';
 import 'package:provider/provider.dart';
 
 import 'utils/enter_data.dart';

@@ -1,10 +1,10 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
-import 'package:openhiit/core/logs/logs.dart';
-import 'package:openhiit/core/providers/timer_provider/timer_provider.dart';
-import 'package:openhiit/features/reorder_timers/ui/widgets/tile.dart';
-import 'package:openhiit/core/models/timer_type.dart';
+import 'package:alhiit/core/logs/logs.dart';
+import 'package:alhiit/core/providers/timer_provider/timer_provider.dart';
+import 'package:alhiit/features/reorder_timers/ui/widgets/tile.dart';
+import 'package:alhiit/core/models/timer_type.dart';
 import 'package:provider/provider.dart';
 
 typedef TimerTapCallback = void Function(TimerType timer);

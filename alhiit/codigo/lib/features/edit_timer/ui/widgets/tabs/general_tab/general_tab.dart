@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_material_color_picker/flutter_material_color_picker.dart';
-import 'package:openhiit/core/logs/logs.dart';
-import 'package:openhiit/core/providers/timer_creation_provider/timer_creation_provider.dart';
-import 'package:openhiit/features/edit_timer/ui/widgets/start_save_toggle.dart';
-import 'package:openhiit/features/edit_timer/ui/widgets/tabs/general_tab/asymmetric_section.dart';
-import 'package:openhiit/features/edit_timer/ui/widgets/tabs/general_tab/constants.dart';
+import 'package:alhiit/core/logs/logs.dart';
+import 'package:alhiit/core/providers/timer_creation_provider/timer_creation_provider.dart';
+import 'package:alhiit/features/edit_timer/ui/widgets/start_save_toggle.dart';
+import 'package:alhiit/features/edit_timer/ui/widgets/tabs/general_tab/asymmetric_section.dart';
+import 'package:alhiit/features/edit_timer/ui/widgets/tabs/general_tab/constants.dart';
 import 'package:provider/provider.dart';
 import 'package:unit_number_input/unit_number_input.dart';
 

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:openhiit/features/run_timer/widgets/volume_bar.dart';
+import 'package:alhiit/features/run_timer/widgets/volume_bar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class LandscapeControlBar extends StatefulWidget {

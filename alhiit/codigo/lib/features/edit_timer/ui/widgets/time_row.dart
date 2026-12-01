@@ -1,6 +1,6 @@
 // import 'package:flutter/material.dart';
-// import 'package:openhiit/pages/create/tabs/general/sections/rows/widgets/time_input_trailing.dart';
-// import 'package:openhiit/pages/create/tabs/general/sections/rows/widgets/time_list_item.dart';
+// import 'package:alhiit/pages/create/tabs/general/sections/rows/widgets/time_input_trailing.dart';
+// import 'package:alhiit/pages/create/tabs/general/sections/rows/widgets/time_list_item.dart';
 
 // class TimeRow extends StatefulWidget {
 //   final String title;

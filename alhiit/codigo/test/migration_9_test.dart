@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:openhiit/core/db/migrations/migration_runner.dart';
-import 'package:openhiit/core/models/timer_type.dart';
+import 'package:alhiit/core/db/migrations/migration_runner.dart';
+import 'package:alhiit/core/models/timer_type.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 /// TimerTable as created by database version 8 (before OpenHIIT ES 9).

@@ -1,5 +1,5 @@
 import 'package:flutter/cupertino.dart';
-import 'package:openhiit/features/run_timer/widgets/models/timer_list_tile_model.dart';
+import 'package:alhiit/features/run_timer/widgets/models/timer_list_tile_model.dart';
 
 /// Keeps a Dart [List] in sync with an [AnimatedList].
 ///

@@ -5,12 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:openhiit/core/providers/interval_provider/interval_provider.dart';
-import 'package:openhiit/core/providers/timer_creation_provider/timer_creation_provider.dart';
-import 'package:openhiit/core/providers/theme_provider/theme_provider.dart';
-import 'package:openhiit/features/home/ui/home.dart';
-import 'package:openhiit/core/providers/timer_provider/timer_provider.dart';
-import 'package:openhiit/shared/globals.dart';
+import 'package:alhiit/core/providers/interval_provider/interval_provider.dart';
+import 'package:alhiit/core/providers/timer_creation_provider/timer_creation_provider.dart';
+import 'package:alhiit/core/providers/theme_provider/theme_provider.dart';
+import 'package:alhiit/features/home/ui/home.dart';
+import 'package:alhiit/core/providers/timer_provider/timer_provider.dart';
+import 'package:alhiit/shared/globals.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 

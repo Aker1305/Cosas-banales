@@ -3,13 +3,13 @@ import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:openhiit/core/logs/logs.dart';
-import 'package:openhiit/core/providers/timer_provider/timer_provider.dart';
-import 'package:openhiit/features/import_export_timers/ui/import_copy_dialog.dart';
-import 'package:openhiit/features/import_export_timers/ui/snackbars.dart';
-import 'package:openhiit/features/import_export_timers/utils/file_util.dart';
-import 'package:openhiit/core/models/timer_type.dart';
-import 'package:openhiit/shared/globals.dart';
+import 'package:alhiit/core/logs/logs.dart';
+import 'package:alhiit/core/providers/timer_provider/timer_provider.dart';
+import 'package:alhiit/features/import_export_timers/ui/import_copy_dialog.dart';
+import 'package:alhiit/features/import_export_timers/ui/snackbars.dart';
+import 'package:alhiit/features/import_export_timers/utils/file_util.dart';
+import 'package:alhiit/core/models/timer_type.dart';
+import 'package:alhiit/shared/globals.dart';
 import 'package:share_plus/share_plus.dart';
 
 class ImportExportUtil {

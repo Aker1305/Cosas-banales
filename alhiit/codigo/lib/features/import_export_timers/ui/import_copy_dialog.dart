@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:openhiit/shared/globals.dart';
+import 'package:alhiit/shared/globals.dart';
 
 Future<void> showImportDialog(
     String timerName, Future<void> Function() onConfirm) async {

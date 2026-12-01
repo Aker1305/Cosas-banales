@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:openhiit/core/models/asymmetric_settings.dart';
-import 'package:openhiit/core/models/interval_info.dart';
-import 'package:openhiit/core/models/timer_sound_settings.dart';
-import 'package:openhiit/core/models/timer_time_settings.dart';
-import 'package:openhiit/core/models/timer_type.dart';
-import 'package:openhiit/core/utils/interval_calculation.dart';
-import 'package:openhiit/features/run_timer/voice/voice_announcements.dart';
+import 'package:alhiit/core/models/asymmetric_settings.dart';
+import 'package:alhiit/core/models/interval_info.dart';
+import 'package:alhiit/core/models/timer_sound_settings.dart';
+import 'package:alhiit/core/models/timer_time_settings.dart';
+import 'package:alhiit/core/models/timer_type.dart';
+import 'package:alhiit/core/utils/interval_calculation.dart';
+import 'package:alhiit/features/run_timer/voice/voice_announcements.dart';
 
 TimerType _timer({
   required int activeIntervals,

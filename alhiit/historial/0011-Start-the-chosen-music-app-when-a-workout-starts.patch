@@ -1,0 +1,575 @@
+From 23a22da14e9514a623ff5575beb0559971fcc89d Mon Sep 17 00:00:00 2001
+From: aker1305 <aker1305@gmail.com>
+Date: Tue, 1 Dec 2026 14:56:18 +0000
+Subject: [PATCH 11/11] Start the chosen music app when a workout starts
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Settings > Audio > "Música al empezar el entreno": no music (default),
+the last music player used, or a specific installed music app (Spotify,
+local music players...).
+
+- Android side (MusicPlayers.kt, channel "alhiit/music"): lists
+  launchable apps that accept media buttons or are music apps; "play"
+  sends a media-button PLAY to the chosen app and, if no music is
+  playing 1.5 s later, a system PLAY media key (last active player)
+- Manifest <queries> for media button / music apps and Spotify
+- RunTimer requests it on start; errors never affect the workout
+- Settings tiles get their own Material so the tap ripple shows
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01X5W6dQ9ZgyihWUfbUDrb4L
+---
+ android/app/src/main/AndroidManifest.xml      |   9 ++
+ .../com/aker1305/alhiit/MainActivity.kt       |  20 ++-
+ .../com/aker1305/alhiit/MusicPlayers.kt       |  98 +++++++++++++++
+ lib/core/services/music_player_service.dart   | 118 ++++++++++++++++++
+ lib/features/run_timer/workout.dart           |   2 +
+ lib/features/settings/ui/settings.dart        | 104 ++++++++++++++-
+ test/music_player_test.dart                   |  94 ++++++++++++++
+ 7 files changed, 441 insertions(+), 4 deletions(-)
+ create mode 100644 android/app/src/main/kotlin/com/aker1305/alhiit/MusicPlayers.kt
+ create mode 100644 lib/core/services/music_player_service.dart
+ create mode 100644 test/music_player_test.dart
+
+diff --git a/android/app/src/main/AndroidManifest.xml b/android/app/src/main/AndroidManifest.xml
+index df578c0..bd5c6ed 100644
+--- a/android/app/src/main/AndroidManifest.xml
++++ b/android/app/src/main/AndroidManifest.xml
+@@ -12,6 +12,15 @@
+         <intent>
+             <action android:name="android.intent.action.TTS_SERVICE" />
+         </intent>
++        <!-- Music apps that can be started with the workout (Settings). -->
++        <intent>
++            <action android:name="android.intent.action.MEDIA_BUTTON" />
++        </intent>
++        <intent>
++            <action android:name="android.intent.action.MAIN" />
++            <category android:name="android.intent.category.APP_MUSIC" />
++        </intent>
++        <package android:name="com.spotify.music" />
+     </queries>
+    <application
+         android:label="AlHiit"
+diff --git a/android/app/src/main/kotlin/com/aker1305/alhiit/MainActivity.kt b/android/app/src/main/kotlin/com/aker1305/alhiit/MainActivity.kt
+index 3dd53fc..94e90a0 100644
+--- a/android/app/src/main/kotlin/com/aker1305/alhiit/MainActivity.kt
++++ b/android/app/src/main/kotlin/com/aker1305/alhiit/MainActivity.kt
+@@ -1,6 +1,24 @@
+ package com.aker1305.alhiit
+ 
+ import io.flutter.embedding.android.FlutterActivity
++import io.flutter.embedding.engine.FlutterEngine
++import io.flutter.plugin.common.MethodChannel
+ 
+-class MainActivity: FlutterActivity() {
++class MainActivity : FlutterActivity() {
++    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
++        super.configureFlutterEngine(flutterEngine)
++
++        // Music player chosen in Settings, started with the workout.
++        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "alhiit/music")
++            .setMethodCallHandler { call, result ->
++                when (call.method) {
++                    "listPlayers" -> result.success(MusicPlayers.list(this))
++                    "play" -> {
++                        MusicPlayers.play(this, call.argument<String>("package"))
++                        result.success(null)
++                    }
++                    else -> result.notImplemented()
++                }
++            }
++    }
+ }
+diff --git a/android/app/src/main/kotlin/com/aker1305/alhiit/MusicPlayers.kt b/android/app/src/main/kotlin/com/aker1305/alhiit/MusicPlayers.kt
+new file mode 100644
+index 0000000..ec034f1
+--- /dev/null
++++ b/android/app/src/main/kotlin/com/aker1305/alhiit/MusicPlayers.kt
+@@ -0,0 +1,98 @@
++package com.aker1305.alhiit
++
++import android.content.Context
++import android.content.Intent
++import android.content.pm.PackageManager
++import android.media.AudioManager
++import android.os.Handler
++import android.os.Looper
++import android.os.SystemClock
++import android.view.KeyEvent
++
++/** Finds music apps and asks one of them to start playing. */
++object MusicPlayers {
++    private const val SPOTIFY = "com.spotify.music"
++
++    /** Delay before checking whether the chosen app really started. */
++    private const val CHECK_DELAY_MS = 1500L
++
++    /**
++     * Installed apps that can be started from the launcher and either accept
++     * media buttons or declare themselves as music apps.
++     * Each entry: {"package": ..., "label": ...}, sorted by label.
++     */
++    @Suppress("DEPRECATION")
++    fun list(context: Context): List<Map<String, String>> {
++        val pm = context.packageManager
++        val packages = linkedSetOf<String>()
++
++        pm.queryBroadcastReceivers(Intent(Intent.ACTION_MEDIA_BUTTON), 0)
++            .forEach { packages.add(it.activityInfo.packageName) }
++        pm.queryIntentActivities(
++            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MUSIC), 0
++        ).forEach { packages.add(it.activityInfo.packageName) }
++        if (isInstalled(pm, SPOTIFY)) packages.add(SPOTIFY)
++
++        packages.remove(context.packageName)
++
++        return packages
++            .filter { pm.getLaunchIntentForPackage(it) != null }
++            .map { pkg ->
++                val label = try {
++                    pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
++                } catch (e: PackageManager.NameNotFoundException) {
++                    pkg
++                }
++                mapOf("package" to pkg, "label" to label)
++            }
++            .sortedBy { it["label"]!!.lowercase() }
++    }
++
++    /**
++     * Sends "play" to [pkg]. If no music is playing shortly after (the app
++     * ignored it), sends a system "play" media key instead, which resumes the
++     * last active player. With [pkg] null, only the system media key is sent.
++     */
++    fun play(context: Context, pkg: String?) {
++        val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
++        if (pkg == null) {
++            dispatchSystemPlay(audio)
++            return
++        }
++
++        sendPlayTo(context, pkg)
++        Handler(Looper.getMainLooper()).postDelayed({
++            if (!audio.isMusicActive) dispatchSystemPlay(audio)
++        }, CHECK_DELAY_MS)
++    }
++
++    private fun sendPlayTo(context: Context, pkg: String) {
++        val now = SystemClock.uptimeMillis()
++        for (action in intArrayOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
++            val intent = Intent(Intent.ACTION_MEDIA_BUTTON)
++                .setPackage(pkg)
++                .putExtra(
++                    Intent.EXTRA_KEY_EVENT,
++                    KeyEvent(now, now, action, KeyEvent.KEYCODE_MEDIA_PLAY, 0)
++                )
++            context.sendBroadcast(intent)
++        }
++    }
++
++    private fun dispatchSystemPlay(audio: AudioManager) {
++        val now = SystemClock.uptimeMillis()
++        audio.dispatchMediaKeyEvent(
++            KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY, 0)
++        )
++        audio.dispatchMediaKeyEvent(
++            KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY, 0)
++        )
++    }
++
++    private fun isInstalled(pm: PackageManager, pkg: String): Boolean = try {
++        pm.getApplicationInfo(pkg, 0)
++        true
++    } catch (e: PackageManager.NameNotFoundException) {
++        false
++    }
++}
+diff --git a/lib/core/services/music_player_service.dart b/lib/core/services/music_player_service.dart
+new file mode 100644
+index 0000000..49db63a
+--- /dev/null
++++ b/lib/core/services/music_player_service.dart
+@@ -0,0 +1,118 @@
++import 'package:alhiit/core/logs/logs.dart';
++import 'package:flutter/foundation.dart';
++import 'package:flutter/services.dart';
++import 'package:shared_preferences/shared_preferences.dart';
++
++/// What to do with music when a workout starts.
++enum MusicStartMode {
++  /// Do nothing (default).
++  none,
++
++  /// Resume the last music player that was playing.
++  lastPlayer,
++
++  /// Start a specific app, e.g. Spotify.
++  app,
++}
++
++/// An installed music app.
++class MusicApp {
++  final String package;
++  final String label;
++
++  const MusicApp({required this.package, required this.label});
++}
++
++/// The user's choice in Settings.
++class MusicStartChoice {
++  final MusicStartMode mode;
++  final MusicApp? app;
++
++  const MusicStartChoice(this.mode, [this.app]);
++
++  static const MusicStartChoice none = MusicStartChoice(MusicStartMode.none);
++
++  /// Text shown in Settings.
++  String get label => switch (mode) {
++        MusicStartMode.none => 'No',
++        MusicStartMode.lastPlayer => 'Último reproductor usado',
++        MusicStartMode.app => app?.label ?? 'No',
++      };
++}
++
++/// Starts the music app chosen in Settings when a workout begins
++/// (Android only, through MainActivity's "alhiit/music" channel).
++class MusicPlayerService {
++  static const MethodChannel _channel = MethodChannel('alhiit/music');
++
++  static const String modeKey = 'musicStartMode';
++  static const String packageKey = 'musicStartPackage';
++  static const String labelKey = 'musicStartLabel';
++
++  static bool get _isAndroid =>
++      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
++
++  /// Installed music apps, sorted by name. Empty on error or off Android.
++  static Future<List<MusicApp>> listPlayers() async {
++    if (!_isAndroid) return [];
++    try {
++      final result = await _channel.invokeListMethod<Map>('listPlayers') ?? [];
++      return result
++          .map((m) => MusicApp(
++                package: m['package'].toString(),
++                label: m['label'].toString(),
++              ))
++          .toList();
++    } catch (e) {
++      Log.error('could not list music apps', e);
++      return [];
++    }
++  }
++
++  static Future<MusicStartChoice> loadChoice() async {
++    final prefs = await SharedPreferences.getInstance();
++    final mode = MusicStartMode.values.firstWhere(
++      (m) => m.name == prefs.getString(modeKey),
++      orElse: () => MusicStartMode.none,
++    );
++    if (mode != MusicStartMode.app) return MusicStartChoice(mode);
++
++    final package = prefs.getString(packageKey);
++    if (package == null || package.isEmpty) return MusicStartChoice.none;
++    return MusicStartChoice(
++      mode,
++      MusicApp(package: package, label: prefs.getString(labelKey) ?? package),
++    );
++  }
++
++  static Future<void> saveChoice(MusicStartChoice choice) async {
++    final prefs = await SharedPreferences.getInstance();
++    await prefs.setString(modeKey, choice.mode.name);
++    if (choice.mode == MusicStartMode.app && choice.app != null) {
++      await prefs.setString(packageKey, choice.app!.package);
++      await prefs.setString(labelKey, choice.app!.label);
++    } else {
++      await prefs.remove(packageKey);
++      await prefs.remove(labelKey);
++    }
++  }
++
++  /// Called when a workout starts. Never throws.
++  static Future<void> startIfConfigured() async {
++    if (!_isAndroid) return;
++    try {
++      final choice = await loadChoice();
++      switch (choice.mode) {
++        case MusicStartMode.none:
++          return;
++        case MusicStartMode.lastPlayer:
++          await _channel.invokeMethod('play', {'package': null});
++        case MusicStartMode.app:
++          await _channel.invokeMethod('play', {'package': choice.app!.package});
++      }
++      Log.info('music start requested: ${choice.label}');
++    } catch (e) {
++      Log.error('could not start music', e);
++    }
++  }
++}
+diff --git a/lib/features/run_timer/workout.dart b/lib/features/run_timer/workout.dart
+index 6b3fe86..c8b4d21 100644
+--- a/lib/features/run_timer/workout.dart
++++ b/lib/features/run_timer/workout.dart
+@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
+ import 'package:flutter/services.dart';
+ import 'package:alhiit/core/logs/logs.dart';
+ import 'package:alhiit/core/models/timer_type.dart';
++import 'package:alhiit/core/services/music_player_service.dart';
+ import 'package:alhiit/core/utils/interval_calculation.dart';
+ import 'package:alhiit/features/run_timer/widgets/functions/functions.dart';
+ import 'package:alhiit/features/run_timer/widgets/landscape_timer_view.dart';
+@@ -54,6 +55,7 @@ class RunTimerState extends State<RunTimer> {
+     WakelockPlus.enable();
+     loadPreferences();
+     _saveVoiceAnnouncements();
++    MusicPlayerService.startIfConfigured();
+     _controllerCenter =
+         ConfettiController(duration: const Duration(seconds: 10));
+     intervalTiles = TimerListModelAnimated<TimerListTileModel>(
+diff --git a/lib/features/settings/ui/settings.dart b/lib/features/settings/ui/settings.dart
+index d260034..ad1dcd0 100644
+--- a/lib/features/settings/ui/settings.dart
++++ b/lib/features/settings/ui/settings.dart
+@@ -3,6 +3,7 @@ import 'package:background_hiit_timer/utils/voice.dart';
+ import 'package:flutter/material.dart';
+ import 'package:flutter_material_color_picker/flutter_material_color_picker.dart';
+ import 'package:alhiit/core/providers/theme_provider/theme_provider.dart';
++import 'package:alhiit/core/services/music_player_service.dart';
+ import 'package:package_info_plus/package_info_plus.dart';
+ import 'package:provider/provider.dart';
+ import 'package:settings_ui/settings_ui.dart';
+@@ -77,7 +78,7 @@ class SettingsPage extends StatelessWidget {
+                 onPressed: (context) => _showThemePicker(context),
+               ),
+               CustomSettingsTile(
+-                child: ListTile(
++                child: _InkTile(ListTile(
+                   leading: const Icon(Icons.palette_outlined),
+                   contentPadding: const EdgeInsets.symmetric(horizontal: 25),
+                   title: const Text('Color de énfasis'),
+@@ -87,14 +88,16 @@ class SettingsPage extends StatelessWidget {
+                     circleSize: 32,
+                   ),
+                   onTap: () => _showColorPicker(context, seedColor),
+-                ),
++                )),
+               ),
+             ],
+           ),
+           SettingsSection(
+             title: const Text('Audio'),
+             tiles: [
+-              CustomSettingsTile(child: const _VoiceAnnouncementsTile()),
++              CustomSettingsTile(
++                  child: const _InkTile(_VoiceAnnouncementsTile())),
++              CustomSettingsTile(child: const _InkTile(_MusicStartTile())),
+             ],
+           ),
+           SettingsSection(
+@@ -212,3 +215,98 @@ class _VoiceAnnouncementsTileState extends State<_VoiceAnnouncementsTile> {
+     );
+   }
+ }
++
++/// Music app started together with the workout.
++class _MusicStartTile extends StatefulWidget {
++  const _MusicStartTile();
++
++  @override
++  State<_MusicStartTile> createState() => _MusicStartTileState();
++}
++
++class _MusicStartTileState extends State<_MusicStartTile> {
++  MusicStartChoice _choice = MusicStartChoice.none;
++
++  @override
++  void initState() {
++    super.initState();
++    MusicPlayerService.loadChoice().then((choice) {
++      if (mounted) setState(() => _choice = choice);
++    });
++  }
++
++  String _key(MusicStartChoice c) =>
++      c.mode == MusicStartMode.app ? 'app:${c.app?.package}' : c.mode.name;
++
++  Future<void> _pick() async {
++    final apps = await MusicPlayerService.listPlayers();
++    if (!mounted) return;
++
++    final options = <MusicStartChoice>[
++      MusicStartChoice.none,
++      const MusicStartChoice(MusicStartMode.lastPlayer),
++      for (final app in apps) MusicStartChoice(MusicStartMode.app, app),
++    ];
++
++    final picked = await showDialog<MusicStartChoice>(
++      context: context,
++      builder: (context) => SimpleDialog(
++        title: const Text('Música al empezar'),
++        children: [
++          RadioGroup<String>(
++            groupValue: _key(_choice),
++            onChanged: (value) => Navigator.of(context)
++                .pop(options.firstWhere((o) => _key(o) == value)),
++            child: Column(
++              mainAxisSize: MainAxisSize.min,
++              children: [
++                for (final o in options)
++                  RadioListTile<String>(
++                    key: Key('music-option-${_key(o)}'),
++                    value: _key(o),
++                    title: Text(o.mode == MusicStartMode.none
++                        ? 'No iniciar música'
++                        : o.label),
++                  ),
++                if (apps.isEmpty)
++                  const Padding(
++                    padding: EdgeInsets.fromLTRB(24, 8, 24, 8),
++                    child: Text('No se han encontrado apps de música.'),
++                  ),
++              ],
++            ),
++          ),
++        ],
++      ),
++    );
++
++    if (picked == null) return;
++    await MusicPlayerService.saveChoice(picked);
++    if (mounted) setState(() => _choice = picked);
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    return ListTile(
++      key: const Key('musicStartTile'),
++      leading: const Icon(Icons.queue_music),
++      contentPadding: const EdgeInsets.symmetric(horizontal: 25),
++      title: const Text('Música al empezar el entreno'),
++      subtitle: Text(_choice.label),
++      trailing: const Icon(Icons.chevron_right),
++      onTap: _pick,
++    );
++  }
++}
++
++/// Gives list tiles placed in a settings section their own Material, so the
++/// tap ripple is visible over the section background.
++class _InkTile extends StatelessWidget {
++  final Widget child;
++
++  const _InkTile(this.child);
++
++  @override
++  Widget build(BuildContext context) =>
++      Material(type: MaterialType.transparency, child: child);
++}
+diff --git a/test/music_player_test.dart b/test/music_player_test.dart
+new file mode 100644
+index 0000000..06e4fc4
+--- /dev/null
++++ b/test/music_player_test.dart
+@@ -0,0 +1,94 @@
++import 'package:alhiit/core/services/music_player_service.dart';
++import 'package:alhiit/features/settings/ui/settings.dart';
++import 'package:alhiit/core/providers/theme_provider/theme_provider.dart';
++import 'package:flutter/foundation.dart';
++import 'package:flutter/material.dart';
++import 'package:flutter/services.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:provider/provider.dart';
++import 'package:shared_preferences/shared_preferences.dart';
++
++void main() {
++  TestWidgetsFlutterBinding.ensureInitialized();
++  const channel = MethodChannel('alhiit/music');
++  late List<MethodCall> calls;
++
++  setUp(() {
++    debugDefaultTargetPlatformOverride = TargetPlatform.android;
++    SharedPreferences.setMockInitialValues({});
++    calls = [];
++    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
++        .setMockMethodCallHandler(channel, (call) async {
++      calls.add(call);
++      if (call.method == 'listPlayers') {
++        return [
++          {'package': 'com.spotify.music', 'label': 'Spotify'},
++          {'package': 'org.videolan.vlc', 'label': 'VLC'},
++        ];
++      }
++      return null;
++    });
++  });
++
++  tearDown(() => debugDefaultTargetPlatformOverride = null);
++
++  test('default: no music is started', () async {
++    await MusicPlayerService.startIfConfigured();
++    expect(calls, isEmpty);
++  });
++
++  test('chosen app: play is sent to that package', () async {
++    await MusicPlayerService.saveChoice(const MusicStartChoice(
++        MusicStartMode.app,
++        MusicApp(package: 'com.spotify.music', label: 'Spotify')));
++    expect((await MusicPlayerService.loadChoice()).label, 'Spotify');
++
++    await MusicPlayerService.startIfConfigured();
++    expect(calls.single.method, 'play');
++    expect(calls.single.arguments, {'package': 'com.spotify.music'});
++  });
++
++  test('last player: system play without package', () async {
++    await MusicPlayerService.saveChoice(
++        const MusicStartChoice(MusicStartMode.lastPlayer));
++    await MusicPlayerService.startIfConfigured();
++    expect(calls.single.arguments, {'package': null});
++  });
++
++  test('channel errors never break the workout', () async {
++    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
++        .setMockMethodCallHandler(
++            channel, (call) async => throw PlatformException(code: 'x'));
++    await MusicPlayerService.saveChoice(
++        const MusicStartChoice(MusicStartMode.lastPlayer));
++    await MusicPlayerService.startIfConfigured();
++    expect(await MusicPlayerService.listPlayers(), isEmpty);
++  });
++
++  testWidgets('settings: pick Spotify from the list', (tester) async {
++    await tester.pumpWidget(ChangeNotifierProvider(
++      create: (_) => ThemeProvider(),
++      child: const MaterialApp(home: SettingsPage()),
++    ));
++    await tester.pumpAndSettle();
++
++    final tile = find.byKey(const Key('musicStartTile'));
++    await tester.ensureVisible(tile);
++    await tester.pumpAndSettle();
++    expect(find.descendant(of: tile, matching: find.text('No')), findsOneWidget);
++
++    await tester.tap(tile);
++    await tester.pumpAndSettle();
++    expect(find.text('No iniciar música'), findsOneWidget);
++    expect(find.text('Último reproductor usado'), findsOneWidget);
++    expect(find.text('VLC'), findsOneWidget);
++
++    await tester.tap(find.byKey(const Key('music-option-app:com.spotify.music')));
++    await tester.pumpAndSettle();
++    expect(find.descendant(of: tile, matching: find.text('Spotify')),
++        findsOneWidget);
++    expect((await MusicPlayerService.loadChoice()).app?.package,
++        'com.spotify.music');
++    debugDefaultTargetPlatformOverride = null;
++  });
++}
+-- 
+2.43.0
+

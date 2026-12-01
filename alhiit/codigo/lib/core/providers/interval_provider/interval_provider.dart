@@ -1,6 +1,6 @@
 import 'package:background_hiit_timer/models/interval_type.dart';
 import 'package:flutter/material.dart';
-import 'package:openhiit/core/db/repositories/interval_repository.dart';
+import 'package:alhiit/core/db/repositories/interval_repository.dart';
 
 class IntervalProvider extends ChangeNotifier {
   List<IntervalType> _intervals = [];

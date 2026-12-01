@@ -2,7 +2,8 @@
 import 'package:background_hiit_timer/utils/voice.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_material_color_picker/flutter_material_color_picker.dart';
-import 'package:openhiit/core/providers/theme_provider/theme_provider.dart';
+import 'package:alhiit/core/providers/theme_provider/theme_provider.dart';
+import 'package:alhiit/core/services/music_player_service.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:settings_ui/settings_ui.dart';
@@ -77,7 +78,7 @@ class SettingsPage extends StatelessWidget {
                 onPressed: (context) => _showThemePicker(context),
               ),
               CustomSettingsTile(
-                child: ListTile(
+                child: _InkTile(ListTile(
                   leading: const Icon(Icons.palette_outlined),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 25),
                   title: const Text('Color de énfasis'),
@@ -87,32 +88,21 @@ class SettingsPage extends StatelessWidget {
                     circleSize: 32,
                   ),
                   onTap: () => _showColorPicker(context, seedColor),
-                ),
+                )),
               ),
             ],
           ),
           SettingsSection(
             title: const Text('Audio'),
             tiles: [
-              CustomSettingsTile(child: const _VoiceAnnouncementsTile()),
+              CustomSettingsTile(
+                  child: const _InkTile(_VoiceAnnouncementsTile())),
+              CustomSettingsTile(child: const _InkTile(_MusicStartTile())),
             ],
           ),
           SettingsSection(
             title: const Text('Acerca de'),
             tiles: [
-              SettingsTile(
-                leading: const Icon(Icons.privacy_tip_outlined),
-                title: const Text('Política de privacidad'),
-                description: const Text('Del proyecto original OpenHIIT'),
-                trailing: const Icon(Icons.open_in_new),
-                onPressed: (context) async {
-                  final Uri url =
-                      Uri.parse('https://a-mabe.github.io/OpenHIIT/');
-                  if (!await launchUrl(url)) {
-                    throw Exception('Could not launch $url');
-                  }
-                },
-              ),
               SettingsTile(
                 leading: const Icon(Icons.code),
                 title: const Text('Basada en OpenHIIT'),
@@ -224,4 +214,99 @@ class _VoiceAnnouncementsTileState extends State<_VoiceAnnouncementsTile> {
       onChanged: _set,
     );
   }
+}
+
+/// Music app started together with the workout.
+class _MusicStartTile extends StatefulWidget {
+  const _MusicStartTile();
+
+  @override
+  State<_MusicStartTile> createState() => _MusicStartTileState();
+}
+
+class _MusicStartTileState extends State<_MusicStartTile> {
+  MusicStartChoice _choice = MusicStartChoice.none;
+
+  @override
+  void initState() {
+    super.initState();
+    MusicPlayerService.loadChoice().then((choice) {
+      if (mounted) setState(() => _choice = choice);
+    });
+  }
+
+  String _key(MusicStartChoice c) =>
+      c.mode == MusicStartMode.app ? 'app:${c.app?.package}' : c.mode.name;
+
+  Future<void> _pick() async {
+    final apps = await MusicPlayerService.listPlayers();
+    if (!mounted) return;
+
+    final options = <MusicStartChoice>[
+      MusicStartChoice.none,
+      const MusicStartChoice(MusicStartMode.lastPlayer),
+      for (final app in apps) MusicStartChoice(MusicStartMode.app, app),
+    ];
+
+    final picked = await showDialog<MusicStartChoice>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('Música al empezar'),
+        children: [
+          RadioGroup<String>(
+            groupValue: _key(_choice),
+            onChanged: (value) => Navigator.of(context)
+                .pop(options.firstWhere((o) => _key(o) == value)),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final o in options)
+                  RadioListTile<String>(
+                    key: Key('music-option-${_key(o)}'),
+                    value: _key(o),
+                    title: Text(o.mode == MusicStartMode.none
+                        ? 'No iniciar música'
+                        : o.label),
+                  ),
+                if (apps.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(24, 8, 24, 8),
+                    child: Text('No se han encontrado apps de música.'),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (picked == null) return;
+    await MusicPlayerService.saveChoice(picked);
+    if (mounted) setState(() => _choice = picked);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      key: const Key('musicStartTile'),
+      leading: const Icon(Icons.queue_music),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 25),
+      title: const Text('Música al empezar el entreno'),
+      subtitle: Text(_choice.label),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: _pick,
+    );
+  }
+}
+
+/// Gives list tiles placed in a settings section their own Material, so the
+/// tap ripple is visible over the section background.
+class _InkTile extends StatelessWidget {
+  final Widget child;
+
+  const _InkTile(this.child);
+
+  @override
+  Widget build(BuildContext context) =>
+      Material(type: MaterialType.transparency, child: child);
 }

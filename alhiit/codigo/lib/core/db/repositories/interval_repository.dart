@@ -1,6 +1,6 @@
 import 'package:background_hiit_timer/models/interval_type.dart';
-import 'package:openhiit/core/db/database.dart';
-import 'package:openhiit/core/db/tables.dart';
+import 'package:alhiit/core/db/database.dart';
+import 'package:alhiit/core/db/tables.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 class IntervalRepository {

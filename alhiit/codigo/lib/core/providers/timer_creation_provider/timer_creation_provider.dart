@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:openhiit/core/models/asymmetric_settings.dart';
-import 'package:openhiit/core/models/timer_type.dart';
+import 'package:alhiit/core/models/asymmetric_settings.dart';
+import 'package:alhiit/core/models/timer_type.dart';
 import 'package:uuid/uuid.dart';
 
 class TimerCreationProvider extends ChangeNotifier {

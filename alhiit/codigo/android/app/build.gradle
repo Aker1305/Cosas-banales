@@ -29,7 +29,7 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
-    namespace 'com.codepup.workout_timer'
+    namespace 'com.aker1305.alhiit'
     compileSdkVersion flutter.compileSdkVersion
     ndkVersion flutter.ndkVersion
 
@@ -49,9 +49,9 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        // AlHiit. Own ID so it installs next to the official OpenHIIT; kept from
-        // the first builds so updates install over them (do not change).
-        applicationId "com.aker1305.openhiit_es"
+        // Do not change: a different ID is a different app for Android
+        // (no update over the installed one, saved timers not kept).
+        applicationId "com.aker1305.alhiit"
         // You can update the following values to match your application needs.
         // For more information, see: https://docs.flutter.dev/deployment/android#reviewing-the-gradle-build-configuration.
         minSdkVersion flutter.minSdkVersion

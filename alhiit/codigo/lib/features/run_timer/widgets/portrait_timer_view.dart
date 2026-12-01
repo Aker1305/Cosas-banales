@@ -3,11 +3,11 @@ import 'package:background_hiit_timer/background_timer_controller.dart';
 import 'package:background_hiit_timer/models/timer_state.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:openhiit/features/run_timer/widgets/control_bar.dart';
-import 'package:openhiit/features/run_timer/widgets/models/timer_list_model_animated.dart';
-import 'package:openhiit/features/run_timer/widgets/models/timer_list_tile_model.dart';
-import 'package:openhiit/features/run_timer/widgets/run_timer_appbar.dart';
-import 'package:openhiit/features/run_timer/widgets/timer_card_animated.dart';
+import 'package:alhiit/features/run_timer/widgets/control_bar.dart';
+import 'package:alhiit/features/run_timer/widgets/models/timer_list_model_animated.dart';
+import 'package:alhiit/features/run_timer/widgets/models/timer_list_tile_model.dart';
+import 'package:alhiit/features/run_timer/widgets/run_timer_appbar.dart';
+import 'package:alhiit/features/run_timer/widgets/timer_card_animated.dart';
 
 class PortraitWorkoutView extends StatefulWidget {
   final TimerState timerState;

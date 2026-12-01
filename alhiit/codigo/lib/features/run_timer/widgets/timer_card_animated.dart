@@ -1,7 +1,7 @@
-import 'package:openhiit/core/utils/display_names.dart';
+import 'package:alhiit/core/utils/display_names.dart';
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
-import 'package:openhiit/features/run_timer/widgets/models/timer_list_tile_model.dart';
+import 'package:alhiit/features/run_timer/widgets/models/timer_list_tile_model.dart';
 
 class TimerCardItemAnimated extends StatelessWidget {
   /// Color of the font used in each card.

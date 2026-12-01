@@ -1,7 +1,7 @@
 import 'package:background_hiit_timer/models/interval_type.dart';
-import 'package:openhiit/core/models/timer_type.dart';
-import 'package:openhiit/core/utils/interval_calculation.dart';
-import 'package:openhiit/features/run_timer/widgets/models/timer_list_tile_model.dart';
+import 'package:alhiit/core/models/timer_type.dart';
+import 'package:alhiit/core/utils/interval_calculation.dart';
+import 'package:alhiit/features/run_timer/widgets/models/timer_list_tile_model.dart';
 
 /// Builds the rows of the run screen list, one per interval in [intervals].
 ///

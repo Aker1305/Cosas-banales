@@ -1,7 +1,7 @@
-import 'package:openhiit/core/utils/display_names.dart';
+import 'package:alhiit/core/utils/display_names.dart';
 import 'package:flutter/material.dart';
-import 'package:openhiit/core/models/interval_display_model.dart';
-import 'package:openhiit/core/utils/interval_display.dart';
+import 'package:alhiit/core/models/interval_display_model.dart';
+import 'package:alhiit/core/utils/interval_display.dart';
 
 class IntervalListTile extends StatelessWidget {
   final IntervalDisplayModel interval;

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:openhiit/features/settings/ui/settings.dart';
+import 'package:alhiit/features/settings/ui/settings.dart';
 
 class ListTimersAppBar extends StatefulWidget implements PreferredSizeWidget {
   const ListTimersAppBar({super.key});

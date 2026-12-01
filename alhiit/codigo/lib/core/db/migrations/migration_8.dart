@@ -1,4 +1,4 @@
-import 'package:openhiit/core/logs/logs.dart';
+import 'package:alhiit/core/logs/logs.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 Future<void> migration5(Database db) async {} // no-op

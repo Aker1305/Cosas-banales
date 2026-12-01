@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 // Import the TimerType model — adjust the path to match your project.
-import 'package:openhiit/core/models/timer_type.dart';
-import 'package:openhiit/features/import_export_timers/ui/snackbars.dart';
-import 'package:openhiit/features/import_export_timers/utils/import_export_util.dart';
+import 'package:alhiit/core/models/timer_type.dart';
+import 'package:alhiit/features/import_export_timers/ui/snackbars.dart';
+import 'package:alhiit/features/import_export_timers/utils/import_export_util.dart';
 
 class ExportBottomSheet extends StatefulWidget {
   final List<TimerType> timers;

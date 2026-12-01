@@ -1,8 +1,8 @@
 import 'dart:convert';
 
-import 'package:openhiit/core/models/asymmetric_settings.dart';
-import 'package:openhiit/core/models/timer_sound_settings.dart';
-import 'package:openhiit/core/models/timer_time_settings.dart';
+import 'package:alhiit/core/models/asymmetric_settings.dart';
+import 'package:alhiit/core/models/timer_sound_settings.dart';
+import 'package:alhiit/core/models/timer_time_settings.dart';
 import 'package:uuid/uuid.dart';
 
 class TimerType {

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:openhiit/core/providers/timer_creation_provider/timer_creation_provider.dart';
-import 'package:openhiit/features/edit_timer/ui/widgets/tabs/general_tab/asymmetric_section.dart';
+import 'package:alhiit/core/providers/timer_creation_provider/timer_creation_provider.dart';
+import 'package:alhiit/features/edit_timer/ui/widgets/tabs/general_tab/asymmetric_section.dart';
 import 'package:provider/provider.dart';
 
 void main() {

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:openhiit/core/models/timer_type.dart';
+import 'package:alhiit/core/models/timer_type.dart';
 
 class ListTimersTile extends StatefulWidget {
   final TimerType timer;

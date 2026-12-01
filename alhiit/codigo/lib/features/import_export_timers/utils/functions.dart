@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:openhiit/core/logs/logs.dart';
-import 'package:openhiit/core/models/timer_type.dart';
-import 'package:openhiit/core/providers/timer_provider/timer_provider.dart';
-import 'package:openhiit/features/import_export_timers/ui/export_bottom_sheet.dart';
-import 'package:openhiit/features/import_export_timers/utils/import_export_util.dart';
+import 'package:alhiit/core/logs/logs.dart';
+import 'package:alhiit/core/models/timer_type.dart';
+import 'package:alhiit/core/providers/timer_provider/timer_provider.dart';
+import 'package:alhiit/features/import_export_timers/ui/export_bottom_sheet.dart';
+import 'package:alhiit/features/import_export_timers/utils/import_export_util.dart';
 
 void onExportPressed(BuildContext context, List<TimerType> timers) {
   Log.debug("beginning export of ${timers.length} timer(s)");

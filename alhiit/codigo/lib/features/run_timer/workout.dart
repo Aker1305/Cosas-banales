@@ -8,17 +8,18 @@ import 'package:background_hiit_timer/utils/voice.dart';
 import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:openhiit/core/logs/logs.dart';
-import 'package:openhiit/core/models/timer_type.dart';
-import 'package:openhiit/core/utils/interval_calculation.dart';
-import 'package:openhiit/features/run_timer/widgets/functions/functions.dart';
-import 'package:openhiit/features/run_timer/widgets/landscape_timer_view.dart';
-import 'package:openhiit/features/run_timer/widgets/models/timer_list_model_animated.dart';
-import 'package:openhiit/features/run_timer/widgets/models/timer_list_tile_model.dart';
-import 'package:openhiit/features/run_timer/widgets/portrait_timer_view.dart';
-import 'package:openhiit/features/run_timer/widgets/timer_card_animated.dart';
-import 'package:openhiit/features/run_timer/widgets/timer_complete.dart';
-import 'package:openhiit/features/run_timer/voice/voice_announcements.dart';
+import 'package:alhiit/core/logs/logs.dart';
+import 'package:alhiit/core/models/timer_type.dart';
+import 'package:alhiit/core/services/music_player_service.dart';
+import 'package:alhiit/core/utils/interval_calculation.dart';
+import 'package:alhiit/features/run_timer/widgets/functions/functions.dart';
+import 'package:alhiit/features/run_timer/widgets/landscape_timer_view.dart';
+import 'package:alhiit/features/run_timer/widgets/models/timer_list_model_animated.dart';
+import 'package:alhiit/features/run_timer/widgets/models/timer_list_tile_model.dart';
+import 'package:alhiit/features/run_timer/widgets/portrait_timer_view.dart';
+import 'package:alhiit/features/run_timer/widgets/timer_card_animated.dart';
+import 'package:alhiit/features/run_timer/widgets/timer_complete.dart';
+import 'package:alhiit/features/run_timer/voice/voice_announcements.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
@@ -54,6 +55,7 @@ class RunTimerState extends State<RunTimer> {
     WakelockPlus.enable();
     loadPreferences();
     _saveVoiceAnnouncements();
+    MusicPlayerService.startIfConfigured();
     _controllerCenter =
         ConfettiController(duration: const Duration(seconds: 10));
     intervalTiles = TimerListModelAnimated<TimerListTileModel>(

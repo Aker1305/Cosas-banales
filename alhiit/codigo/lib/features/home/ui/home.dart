@@ -1,18 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:openhiit/core/logs/logs.dart';
-import 'package:openhiit/core/models/timer_type.dart';
-import 'package:openhiit/core/providers/timer_creation_provider/timer_creation_provider.dart';
-import 'package:openhiit/core/providers/timer_provider/timer_provider.dart';
-import 'package:openhiit/features/edit_timer/ui/edit_timer.dart';
-import 'package:openhiit/features/home/ui/widgets/app_bar.dart';
-import 'package:openhiit/features/home/ui/widgets/nav_bar_icon_button.dart';
-import 'package:openhiit/features/import_export_timers/utils/functions.dart';
-import 'package:openhiit/features/reorder_timers/ui/list_timers.dart';
-import 'package:openhiit/features/settings/ui/settings.dart';
-import 'package:openhiit/features/whats_new/ui/whats_new_dialog.dart';
-import 'package:openhiit/features/whats_new/ui/whats_new_items.dart';
-import 'package:openhiit/features/whats_new/utils/whats_new_service.dart';
-import 'package:openhiit/shared/ui/widgets/bottom_app_bar.dart';
+import 'package:alhiit/core/logs/logs.dart';
+import 'package:alhiit/core/models/timer_type.dart';
+import 'package:alhiit/core/providers/timer_creation_provider/timer_creation_provider.dart';
+import 'package:alhiit/core/providers/timer_provider/timer_provider.dart';
+import 'package:alhiit/features/edit_timer/ui/edit_timer.dart';
+import 'package:alhiit/features/home/ui/widgets/app_bar.dart';
+import 'package:alhiit/features/home/ui/widgets/nav_bar_icon_button.dart';
+import 'package:alhiit/features/import_export_timers/utils/functions.dart';
+import 'package:alhiit/features/reorder_timers/ui/list_timers.dart';
+import 'package:alhiit/features/settings/ui/settings.dart';
+import 'package:alhiit/shared/ui/widgets/bottom_app_bar.dart';
 import 'package:provider/provider.dart';
 
 class ListTimersPage extends StatefulWidget {
@@ -32,7 +29,6 @@ class _ListTimersPageState extends State<ListTimersPage> {
     Log.info("ListTimersPage opened");
     timerProvider = Provider.of<TimerProvider>(context, listen: false);
     _refreshTimers();
-    _handleWhatsNew();
   }
 
   bool _isTablet(BuildContext context) {
@@ -52,30 +48,6 @@ class _ListTimersPageState extends State<ListTimersPage> {
         return <TimerType>[];
       });
     });
-  }
-
-  Future<void> _handleWhatsNew() async {
-    const currentVersion = WhatsNewData.version;
-
-    final shouldShow = await WhatsNewService.shouldShow(currentVersion);
-    Log.debug("WhatsNew check for v$currentVersion → shouldShow=$shouldShow");
-
-    if (shouldShow) {
-      Log.info("showing What's New dialog for version $currentVersion");
-      final items = WhatsNewData.items;
-
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        showDialog(
-          context: context,
-          builder: (_) => WhatsNewDialog(
-            version: currentVersion,
-            items: items,
-          ),
-        );
-      });
-
-      await WhatsNewService.markShown(currentVersion);
-    }
   }
 
   @override

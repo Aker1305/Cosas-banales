@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:openhiit/core/providers/timer_creation_provider/timer_creation_provider.dart';
-import 'package:openhiit/features/edit_timer/ui/widgets/start_save_toggle.dart';
-import 'package:openhiit/features/edit_timer/ui/widgets/tabs/sound_tab/constants.dart';
+import 'package:alhiit/core/providers/timer_creation_provider/timer_creation_provider.dart';
+import 'package:alhiit/features/edit_timer/ui/widgets/start_save_toggle.dart';
+import 'package:alhiit/features/edit_timer/ui/widgets/tabs/sound_tab/constants.dart';
 import 'package:openhiit_audioplayers/openhiit_audioplayers.dart';
 import 'package:provider/provider.dart';
 

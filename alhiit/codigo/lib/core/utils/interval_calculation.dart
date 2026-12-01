@@ -1,7 +1,7 @@
 import 'package:background_hiit_timer/models/interval_type.dart';
-import 'package:openhiit/core/models/interval_display_model.dart';
-import 'package:openhiit/core/models/interval_info.dart';
-import 'package:openhiit/core/models/timer_type.dart';
+import 'package:alhiit/core/models/interval_display_model.dart';
+import 'package:alhiit/core/models/interval_info.dart';
+import 'package:alhiit/core/models/timer_type.dart';
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 

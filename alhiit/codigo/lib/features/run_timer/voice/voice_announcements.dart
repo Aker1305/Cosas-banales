@@ -1,4 +1,4 @@
-import 'package:openhiit/core/models/interval_info.dart';
+import 'package:alhiit/core/models/interval_info.dart';
 
 /// Builds the Spanish text spoken at the start of each interval.
 ///
