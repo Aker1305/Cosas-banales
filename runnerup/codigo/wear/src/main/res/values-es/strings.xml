@@ -1,4 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="permission_rationale_message">RunnerUp necesita el permiso %1$s para funcionar correctamente. Concede el permiso.</string>
-</resources>

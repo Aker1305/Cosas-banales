@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+  ~ Copyright (C) 2012 - 2013 jonas.oreland@gmail.com
+  ~
+  ~  This program is free software: you can redistribute it and/or modify
+  ~  it under the terms of the GNU General Public License as published by
+  ~  the Free Software Foundation, either version 3 of the License, or
+  ~  (at your option) any later version.
+  ~
+  ~  This program is distributed in the hope that it will be useful,
+  ~  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  ~  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  ~  GNU General Public License for more details.
+  ~
+  ~  You should have received a copy of the GNU General Public License
+  ~  along with this program.  If not, see <http://www.gnu.org/licenses/>.
+  -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <style name="AppTheme" parent="Theme.Material3.Dark">
+        <!-- AlHiit palette: Material 3 dark, fidelity scheme from #D60012 -->
+        <item name="colorPrimary">#FFB4AA</item>
+        <item name="colorOnPrimary">#690004</item>
+        <item name="colorPrimaryContainer">#D60012</item>
+        <item name="colorOnPrimaryContainer">#FFE5E2</item>
+        <item name="colorPrimaryDark">#000000</item>
+        <item name="colorSecondary">#FFB4AA</item>
+        <item name="colorOnSecondary">#690004</item>
+        <item name="colorSecondaryContainer">#901916</item>
+        <item name="colorOnSecondaryContainer">#FF9F93</item>
+        <item name="colorTertiary">#ACC7FF</item>
+        <item name="colorAccent">#FFB4AA</item>
+        <item name="colorError">#FFB4AB</item>
+        <item name="colorOnError">#690005</item>
+        <item name="colorErrorContainer">#93000A</item>
+        <item name="colorOnErrorContainer">#FFDAD6</item>
+        <item name="android:colorBackground">#000000</item>
+        <item name="colorOnBackground">#FEDBD6</item>
+        <item name="colorSurface">#000000</item>
+        <item name="colorOnSurface">#FEDBD6</item>
+        <item name="colorSurfaceVariant">#5E3F3B</item>
+        <item name="colorOnSurfaceVariant">#E8BCB7</item>
+        <item name="colorSurfaceContainerLowest">#000000</item>
+        <item name="colorSurfaceContainerLow">#0E0E0E</item>
+        <item name="colorSurfaceContainer">#151515</item>
+        <item name="colorSurfaceContainerHigh">#1C1C1C</item>
+        <item name="colorSurfaceContainerHighest">#242424</item>
+        <item name="colorOutline">#AE8783</item>
+        <item name="colorOutlineVariant">#5E3F3B</item>
+        <item name="colorSurfaceInverse">#FEDBD6</item>
+        <item name="colorOnSurfaceInverse">#402B28</item>
+        <item name="colorPrimaryInverse">#C0000F</item>
+        <item name="android:statusBarColor">#000000</item>
+        <item name="android:navigationBarColor">#000000</item>
+        <item name="android:windowBackground">#000000</item>
+        <item name="android:colorBackgroundFloating">#1C1C1C</item>
+        <item name="android:textColorPrimary">#FEDBD6</item>
+        <item name="android:textColorSecondary">#E8BCB7</item>
+        <!-- AlHiit font in every text -->
+        <item name="android:fontFamily">@font/permanent_marker</item>
+        <item name="fontFamily">@font/permanent_marker</item>
+        <item name="toolbarStyle">@style/AlToolbar</item>
+        <item name="materialAlertDialogTheme">@style/AlDialog</item>
+        <item name="alertDialogTheme">@style/AlDialog</item>
+    </style>
+
+    <style name="AlToolbar" parent="Widget.Material3.Toolbar">
+        <item name="android:background">#000000</item>
+        <item name="titleTextAppearance">@style/AlToolbarTitle</item>
+    </style>
+
+    <style name="AlToolbarTitle" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:textSize">24sp</item>
+        <item name="android:fontFamily">@font/permanent_marker</item>
+        <item name="fontFamily">@font/permanent_marker</item>
+        <item name="android:textColor">#FEDBD6</item>
+    </style>
+
+    <style name="AlDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="android:fontFamily">@font/permanent_marker</item>
+        <item name="fontFamily">@font/permanent_marker</item>
+        <item name="colorSurfaceContainerHigh">#1C1C1C</item>
+        <item name="android:colorBackgroundFloating">#1C1C1C</item>
+        <item name="android:windowBackground">@drawable/dialog_background</item>
+    </style>
+
+    <style name="AppTheme.NoActionBar" parent="AppTheme">
+        <item name="windowNoTitle">true</item>
+        <item name="windowActionBar">false</item>
+    </style>
+
+    <style name="MainLayoutTheme" parent="AppTheme.NoActionBar" />
+
+    <style name="ButtonText" parent="Widget.AppCompat.Button.Colored">
+        <item name="android:textColor">@color/btn_text_color</item>
+        <item name="android:layout_margin">3dp</item>
+        <item name="android:textSize">20sp</item>
+    </style>
+
+    <style name="RunHeader" parent="android:Widget.TextView">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:textColor">@android:color/white</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">italic</item>
+    </style>
+
+    <style name="RunInfo" parent="android:Widget.TextView">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">right</item>
+        <item name="android:textColor">@android:color/white</item>
+        <item name="android:textSize">20sp</item>
+    </style>
+
+    <style name="BottomNavigationTabText" tools:ignore="UnusedResources">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/bottom_tabs</item>
+    </style>
+
+    <style name="AccountListText">
+        <item name="android:textSize">18sp</item>
+    </style>
+
+    <style name="AppBarStatisticsText">
+        <item name="fontFamily" tools:ignore="NewApi">@string/fontFamily_medium</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textColor">@android:color/white</item>
+    </style>
+
+    <style name="ListItem">
+        <item name="android:textSize">16sp</item>
+        <item name="android:textColor">@color/colorText</item>
+    </style>
+
+    <style name="ListDescription">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/colorTextSecondary</item>
+    </style>
+
+    <style name="ListCategoryHeading">
+        <item name="fontFamily" tools:ignore="NewApi">@string/fontFamily_medium</item>
+        <item name="android:textColor">@color/colorAccent</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="StatusText">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/colorText</item>
+    </style>
+
+</resources>

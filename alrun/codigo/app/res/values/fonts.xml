@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Permanent Marker everywhere, like AlHiit (licence in tool/fonts) -->
+    <string name="fontFamily_medium" translatable="false">@font/permanent_marker</string>
+</resources>
