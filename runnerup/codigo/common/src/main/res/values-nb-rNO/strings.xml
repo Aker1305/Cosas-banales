@@ -1,0 +1,236 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+  <!--~ Copyright (C) 2014 jonas.oreland@gmail.com
+  ~
+  ~  This program is free software: you can redistribute it and/or modify
+  ~  it under the terms of the GNU General Public License as published by
+  ~  the Free Software Foundation, either version 3 of the License, or
+  ~  (at your option) any later version.
+  ~
+  ~  This program is distributed in the hope that it will be useful,
+  ~  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  ~  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  ~  GNU General Public License for more details.
+  ~
+  ~  You should have received a copy of the GNU General Public License
+  ~  along with this program.  If not, see <http://www.gnu.org/licenses/>.-->
+  <!--metrics stuff-->
+  <string name="metrics_distance_km">km</string>
+  <string name="metrics_distance_mi">mi</string>
+  <string name="metrics_distance_m">m</string>
+  <string name="metrics_elapsed_h">t</string>
+  <string name="metrics_elapsed_m">m</string>
+  <string name="metrics_elapsed_min">min</string>
+  <string name="metrics_elapsed_s">s</string>
+  <string name="metrics_heartrate">HR</string>
+  <string name="Maximum_heart_rate_MHR">Maksimal hjerterytme (MHR)</string>
+  <string name="Target_pace_HHMMSS">Målhastighet</string>
+  <!--first argument is a date, second a time, for instance: "Yesterday at 13:32"-->
+  <string name="formatting_date_at_time">%1$s klokka %2$s</string>
+  <string name="Type">Type</string>
+  <string name="active">aktiv</string>
+  <string name="rest">hvile</string>
+  <string name="recovery">restitusjon</string>
+  <string name="time">tid</string>
+  <string name="distance">distanse</string>
+  <string name="Distance">Distanse</string>
+  <string name="speed">hastighet</string>
+  <string name="pace">fart</string>
+  <string name="heart_rate_zone">hjerterytmesone</string>
+  <string name="cadence">takt</string>
+  <string name="temperature">temperatur</string>
+  <string name="pressure">trykk</string>
+  <string name="Zone">Sone</string>
+  <string name="Device">Enhet</string>
+  <string name="Start_hour">Starttime</string>
+  <string name="Heart_rate">Hjerterytme</string>
+  <string name="Pace">Fart</string>
+  <string name="Scan">Skann</string>
+  <string name="Connect">Koble til</string>
+  <string name="Connecting">Kobler til</string>
+  <string name="Download">Last ned</string>
+  <string name="Share">Del</string>
+  <string name="Delete">Slett</string>
+  <string name="Total">Total</string>
+  <string name="Interval">Intervall</string>
+  <string name="Lap">Runde</string>
+  <string name="Pause">Pause</string>
+  <string name="Stop">Stopp</string>
+  <string name="Workout">Treningsøkt</string>
+  <string name="Audio_cue_settings">Innstillinger for lydinstrukser</string>
+  <string name="Sport">Sport</string>
+  <string name="Target">Mål</string>
+  <string name="Target_heart_rate_zone">Mål for hjerterytmesone</string>
+  <string name="Interval_type">Intervalltype</string>
+  <string name="Rest_type">Hviletype</string>
+  <string name="Repetitions">Gjentakelser</string>
+  <string name="Date">Dato</string>
+  <string name="GPS_satellites">GPS-satelitter</string>
+  <string name="Start_GPS">Start GPS</string>
+  <string name="Duration">Varighet</string>
+  <string name="Cancel">Avbryt</string>
+  <string name="value">verdi</string>
+  <string name="Select_all">Velg alle</string>
+  <string name="Clear_all">Tøm alle</string>
+  <string name="Username">Brukernavn</string>
+  <string name="Password">Passord</string>
+  <string name="Show_password">Vis passord</string>
+  <string name="intensity">intensitet</string>
+  <string name="Step_intensity">Stegintensitet</string>
+  <string name="Low_pace">Lav fart</string>
+  <string name="High_pace">Høy fart</string>
+  <string name="Sex">Kjønn</string>
+  <string name="Notes">Notater</string>
+  <string name="Laps">Runder</string>
+  <string name="Map">Kart</string>
+  <string name="Graph">Graf</string>
+  <string name="Upload">Last opp</string>
+  <string name="Disconnect">Koble fra</string>
+  <string name="Resume">Gjenoppta</string>
+  <string name="Uploaded">Lastet opp</string>
+  <string name="Finished">Fullført</string>
+  <string name="Until_press">Forestående trykk</string>
+  <string name="Configure_accounts">Sett opp kontoer</string>
+  <string name="Refresh">Gjenoppfrisk</string>
+  <string name="Age">Alder</string>
+  <string name="OK">OK</string>
+  <string name="Clear_uploads">Tøm opplastinger</string>
+  <string name="Disconnect_account">Koble fra konto</string>
+  <string name="Edit_activity">Rediger aktivitet</string>
+  <string name="Share_activity">Del aktivitet</string>
+  <string name="Delete_activity">Slett aktivitet</string>
+  <string name="Recompute_activity">Regn ut aktivtet på ny</string>
+  <string name="Configure_heart_rate_zones">Sett opp hjerterytmesoner</string>
+  <string name="Clear_heart_rate_zone_settings">Tøm innstillinger for hjerterytmesoner</string>
+  <string name="Manage_audio_cues">Behandle lydinstrukser</string>
+  <string name="Manage_workouts">Behandle treningsøkter</string>
+  <string name="Settings">Innstillinger</string>
+  <string name="Whats_new">Nyheter</string>
+  <string name="Rate_RunnerUp">Bedøm RunnerUp</string>
+  <string name="Enable_GPS">Skru på GPS</string>
+  <string name="Waiting_for_GPS">Venter på GPS</string>
+  <string name="Start_activity">Start aktivitet</string>
+  <string name="Clear_HR_settings">Tøm HR-innstillinger</string>
+  <string name="Heart_rate_monitor_is_not_supported_for_your_device">Hjerterytmemonitor støttes ikke på din enhet</string>
+  <string name="Select_type_of_Bluetooth_device">Velg Blåtannsenhetstype</string>
+  <string name="Scanning">Skanner</string>
+  <string name="Failed_to_load_workout">Kunne ikke laste inn treningsøkt!</string>
+  <string name="Edit_step">Rediger steg</string>
+  <string name="Create_new_audio_cue_scheme">Lag nytt opplegg for lydinstrukser</string>
+  <string name="Yes">Ja</string>
+  <string name="Create">Lag</string>
+  <string name="No">Nei</string>
+  <string name="Saving">Lagrer</string>
+  <string name="Are_you_sure">Er du sikker?</string>
+  <string name="Configure_audio_cues">Sett opp lydinstrukser</string>
+  <string name="Export_database_to_sdcard_eg_for_upgrade">Eksporter database til SD-kort (f.eks. for oppdatering)</string>
+  <string name="Import_database_from_sdcard_eg_after_upgrade">Importer database fra SD-kort (f.eks. etter oppdatering)</string>
+  <string name="Accounts">Kontoer</string>
+  <string name="Audio_cues">Lydinstrukser</string>
+  <string name="Heart_Rate_Monitor">Hjerterytmemonitor</string>
+  <string name="Heart_Rate_Zones">Hjerterytmesoner</string>
+  <string name="Autolap">Autorunde</string>
+  <string name="Autolap_m">Autorunde (m)</string>
+  <string name="Autopause">Autopause</string>
+  <string name="Countdown_time_s">Nedtellingstid (s)</string>
+  <string name="Auto_start_GPS">Automatisk start av GPS</string>
+  <string name="Advanced_options">Avanserte valg</string>
+  <string name="Mapbox_default_style">Mapbox-stil</string>
+  <string name="RunnerUp_live_address">RunnerUp live-adresse</string>
+  <string name="Autopause_after_s">Autopause etter (s)</string>
+  <string name="Step_countdown_time_s">Nedtellingstid for steg (s)</string>
+  <string name="Smooth_pace_graph">Glatt hastighetsgraf</string>
+  <string name="Smooth_pace_filters">Glatte hastighetsfilter</string>
+  <string name="Poll_interval_ms">Samplingsintervall (ms)</string>
+  <string name="Poll_distance_m">Samplingsdistanse (m)</string>
+  <string name="Export">Eksporter</string>
+  <string name="Import">Importer</string>
+  <string name="Experimental_HRM_devices">Eksperimentelle HRM-enheter</string>
+  <string name="Experimental_features">Eksperimentelle funksjoner</string>
+  <string name="Mock_HRM_devices">Falske HRM-enheter</string>
+  <string name="About_RunnerUp">Om RunnerUp</string>
+  <string name="Triggers">Utløsere</string>
+  <string name="Cue_interval_s">Igangsettingsintervall (s)</string>
+  <string name="Cue_intervall_m">Igangsettingsintervall (m)</string>
+  <string name="Mute_music_during_audio_cues">Demp musikk for lydinstrukser</string>
+  <string name="Cue_information">Igangsettingsinformasjon</string>
+  <string name="Total_distance">Total distanse</string>
+  <string name="Total_time">Total tid</string>
+  <string name="Total_speed">Total hastighet</string>
+  <string name="Total_pace">Total fart</string>
+  <string name="Total_heart_rate">Total hjerterytme</string>
+  <string name="Total_heart_rate_zone">Total hjerterytmesone</string>
+  <string name="Interval_distance">Intervalldistanse</string>
+  <string name="Interval_time">Intervalltid</string>
+  <string name="Interval_speed">Intervallhastighet</string>
+  <string name="Interval_pace">Intervallfart</string>
+  <string name="Interval_heart_rate">Intervallhjerterytme</string>
+  <string name="Interval_heart_rate_zone">Intervallhjerterytmesone</string>
+  <string name="Lap_distance">Rundedistanse</string>
+  <string name="Lap_time">Rundetid</string>
+  <string name="Lap_speed">Rundehastighet</string>
+  <string name="Lap_pace">Rundefart</string>
+  <string name="Lap_heart_rate">Rundehjerterytme</string>
+  <string name="Lap_heart_rate_zone">Rundehjerterytmesone</string>
+  <string name="Current_pace">Nåværende fart</string>
+  <string name="Current_speed">Nåværende hastighet</string>
+  <string name="Current_heart_rate">Nåværende hjerterytme</string>
+  <string name="Current_heart_rate_zone">Nåværende hjerterytmesone</string>
+  <string name="Target_coaching">Målhjelpetrener</string>
+  <string name="Skip_event_audio_cues">Hopp over lydinstrukser for hendelser</string>
+  <string name="Push">Dytt</string>
+  <string name="Android_text_to_speech_settings">Android-innstillinger for tekst-til-tale</string>
+  <string name="Start">Start</string>
+  <string name="History">Historikk</string>
+  <string name="Basic">Enkelt</string>
+  <string name="Advanced">Avansert</string>
+  <string name="Add_workout_notes">Legg til treningsøktnotater</string>
+  <string name="Heartrate_zones_distribution">Hjerteratesonedistribusjon</string>
+  <string name="Battery_level">Batterinivå</string>
+  <string name="Activity_ready">Aktivitet klar</string>
+  <string name="Ready_to_start_running">Klar til å springe!</string>
+  <string name="Searching_for_GPS">Søker etter GPS</string>
+  <string name="RunnerUp_activity_started">RunnerUp-aktivitet startet</string>
+  <string name="Low_HRM_battery_level">Lavt batterinivå på HRM</string>
+  <string name="High_HRM_battery_level">Høyt batterinivå på HRM</string>
+  <string name="Warning">Advarsel</string>
+  <string name="Waiting_for_phone" tools:ignore="UnusedResources">Venter på telefon</string>
+  <string name="Saving_on_phone" tools:ignore="UnusedResources">Lagrer på telefon</string>
+  <string name="Save">Lagre</string>
+  <string name="Add_step">Legg til steg</string>
+  <string name="Add_repeat">Legg til gjentagelse</string>
+  <string name="Discard">Forkast</string>
+  <string name="Failed_to_create_workout">Klarte ikke å lage treningsøkt</string>
+  <string name="Audio_cue_language">Språk for lydinstrukser</string>
+  <string name="Website">Nettside</string>
+  <string name="Automatic_upload">Automatisk opplasting</string>
+  <string name="Live">Live</string>
+  <string name="Clear_uploads_from_phone">Tøm opplastinger (fra telefon)</string>
+  <string name="my_phone">min telefon</string>
+  <string name="Overwrite_existing">Overskriv eksisterende</string>
+  <string name="Create_new_workout">Lag ny treningsøkt</string>
+  <string name="Set_workout_name">Navngi treningsøkt</string>
+  <string name="Share_workout">Del treningsøkt…</string>
+  <string name="New_audio_scheme">Nytt lydopplegg</string>
+  <string name="Default">Forvalg</string>
+  <string name="Downloading_from_1s">Laster ned fra %1$s</string>
+  <string name="Uploading_to_1s">Laster opp til %1$s</string>
+  <string name="Loading_activities">Laster aktiviteter</string>
+  <string name="Fetching_activities_from_1s">Henter inn aktiviteter fra %1$s</string>
+  <string name="Unknown">Ukjent</string>
+  <string name="Recording">Opptak</string>
+  <string name="Sensors">Sensorer</string>
+  <string name="Maintenance">Vedlikehold</string>
+  <string name="log_extended_gps_summary">Bare eksporter i GPX-format</string>
+  <string name="log_extended_gps_title">Loggfør utvidet GPS-nøyaktighetsdata</string>
+  <string name="use_step_sensor_title">Pedometer</string>
+  <string name="use_step_sensor_summary">Bruk for takt</string>
+  <string name="use_temperature_sensor">Temperatursensor</string>
+  <string name="use_pressure_sensor_title">Trykksensor</string>
+  <!--Preference categories & summaries-->
+  <string name="HRM_category">Hjerterytme</string>
+  <string name="Autopause_category">Autopause</string>
+  <string name="Target_category">Målhjelpetrener</string>
+  <string name="Activity_ongoing">Aktivitet pågår</string>
+  <!--Name of sports, these deprecate array.sportEntries-->
+</resources>

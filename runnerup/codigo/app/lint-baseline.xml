@@ -1,0 +1,255 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<issues format="6" by="lint 9.4.1" type="baseline" client="gradle" dependencies="false" name="AGP (9.4.1)" variant="all" version="9.4.1">
+
+    <issue
+        id="UnusedAttribute"
+        message="Attribute `usesPermissionFlags` is only used in API level 31 and higher (current min is 24)"
+        errorLine1="        android:usesPermissionFlags=&quot;neverForLocation&quot; />"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="AndroidManifest.xml"
+            line="64"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="SourceLockedOrientationActivity"
+        message="You should not lock orientation of your activities, so that you can support a good user experience for any device or orientation"
+        errorLine1="      setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);"
+        errorLine2="      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/org/runnerup/view/MainLayout.java"
+            line="90"
+            column="7"/>
+    </issue>
+
+    <issue
+        id="MissingQuantity"
+        message="For locale &quot;ca&quot; (Catalan) the following quantity should also be defined: `many`"
+        errorLine1="  &lt;plurals name=&quot;cue_hour&quot;>"
+        errorLine2="  ^">
+        <location
+            file="res/values-ca/cues.xml"
+            line="32"
+            column="3"/>
+    </issue>
+
+    <issue
+        id="MissingQuantity"
+        message="For locale &quot;ca&quot; (Catalan) the following quantity should also be defined: `many`"
+        errorLine1="  &lt;plurals name=&quot;cue_minute&quot;>"
+        errorLine2="  ^">
+        <location
+            file="res/values-ca/cues.xml"
+            line="36"
+            column="3"/>
+    </issue>
+
+    <issue
+        id="MissingQuantity"
+        message="For locale &quot;ca&quot; (Catalan) the following quantity should also be defined: `many`"
+        errorLine1="  &lt;plurals name=&quot;cue_second&quot;>"
+        errorLine2="  ^">
+        <location
+            file="res/values-ca/cues.xml"
+            line="40"
+            column="3"/>
+    </issue>
+
+    <issue
+        id="MissingQuantity"
+        message="For locale &quot;ca&quot; (Catalan) the following quantity should also be defined: `many`"
+        errorLine1="  &lt;plurals name=&quot;cue_meter&quot;>"
+        errorLine2="  ^">
+        <location
+            file="res/values-ca/cues.xml"
+            line="44"
+            column="3"/>
+    </issue>
+
+    <issue
+        id="MissingQuantity"
+        message="For locale &quot;ca&quot; (Catalan) the following quantity should also be defined: `many`"
+        errorLine1="  &lt;plurals name=&quot;cue_kilometer&quot;>"
+        errorLine2="  ^">
+        <location
+            file="res/values-ca/cues.xml"
+            line="48"
+            column="3"/>
+    </issue>
+
+    <issue
+        id="MissingQuantity"
+        message="For locale &quot;ca&quot; (Catalan) the following quantity should also be defined: `many`"
+        errorLine1="  &lt;plurals name=&quot;cue_mile&quot;>"
+        errorLine2="  ^">
+        <location
+            file="res/values-ca/cues.xml"
+            line="52"
+            column="3"/>
+    </issue>
+
+    <issue
+        id="MissingQuantity"
+        message="For locale &quot;ca&quot; (Catalan) the following quantity should also be defined: `many`"
+        errorLine1="  &lt;plurals name=&quot;cue_kilometers_per_hour&quot;>"
+        errorLine2="  ^">
+        <location
+            file="res/values-ca/cues.xml"
+            line="56"
+            column="3"/>
+    </issue>
+
+    <issue
+        id="MissingQuantity"
+        message="For locale &quot;ca&quot; (Catalan) the following quantity should also be defined: `many`"
+        errorLine1="  &lt;plurals name=&quot;cue_miles_per_hour&quot;>"
+        errorLine2="  ^">
+        <location
+            file="res/values-ca/cues.xml"
+            line="60"
+            column="3"/>
+    </issue>
+
+    <issue
+        id="MissingQuantity"
+        message="For locale &quot;ca&quot; (Catalan) the following quantity should also be defined: `many`"
+        errorLine1="  &lt;plurals name=&quot;cue_bpm&quot;>"
+        errorLine2="  ^">
+        <location
+            file="res/values-ca/cues.xml"
+            line="64"
+            column="3"/>
+    </issue>
+
+    <issue
+        id="MissingQuantity"
+        message="For locale &quot;ca&quot; (Catalan) the following quantity should also be defined: `many`"
+        errorLine1="  &lt;plurals name=&quot;cue_rpm&quot;>"
+        errorLine2="  ^">
+        <location
+            file="res/values-ca/cues.xml"
+            line="68"
+            column="3"/>
+    </issue>
+
+    <issue
+        id="UnusedQuantity"
+        message="For language &quot;iw&quot; (Hebrew) the following quantities are not relevant: `many`"
+        errorLine1="  &lt;plurals name=&quot;cue_hour&quot;>"
+        errorLine2="  ^">
+        <location
+            file="res/values-iw/cues.xml"
+            line="32"
+            column="3"/>
+    </issue>
+
+    <issue
+        id="UnusedQuantity"
+        message="For language &quot;iw&quot; (Hebrew) the following quantities are not relevant: `many`"
+        errorLine1="  &lt;plurals name=&quot;cue_minute&quot;>"
+        errorLine2="  ^">
+        <location
+            file="res/values-iw/cues.xml"
+            line="38"
+            column="3"/>
+    </issue>
+
+    <issue
+        id="UnusedQuantity"
+        message="For language &quot;iw&quot; (Hebrew) the following quantities are not relevant: `many`"
+        errorLine1="  &lt;plurals name=&quot;cue_second&quot;>"
+        errorLine2="  ^">
+        <location
+            file="res/values-iw/cues.xml"
+            line="44"
+            column="3"/>
+    </issue>
+
+    <issue
+        id="UnusedQuantity"
+        message="For language &quot;iw&quot; (Hebrew) the following quantities are not relevant: `many`"
+        errorLine1="  &lt;plurals name=&quot;cue_meter&quot;>"
+        errorLine2="  ^">
+        <location
+            file="res/values-iw/cues.xml"
+            line="50"
+            column="3"/>
+    </issue>
+
+    <issue
+        id="UnusedQuantity"
+        message="For language &quot;iw&quot; (Hebrew) the following quantities are not relevant: `many`"
+        errorLine1="  &lt;plurals name=&quot;cue_kilometer&quot;>"
+        errorLine2="  ^">
+        <location
+            file="res/values-iw/cues.xml"
+            line="56"
+            column="3"/>
+    </issue>
+
+    <issue
+        id="UnusedQuantity"
+        message="For language &quot;iw&quot; (Hebrew) the following quantities are not relevant: `many`"
+        errorLine1="  &lt;plurals name=&quot;cue_mile&quot;>"
+        errorLine2="  ^">
+        <location
+            file="res/values-iw/cues.xml"
+            line="62"
+            column="3"/>
+    </issue>
+
+    <issue
+        id="UnusedQuantity"
+        message="For language &quot;iw&quot; (Hebrew) the following quantities are not relevant: `many`"
+        errorLine1="  &lt;plurals name=&quot;cue_kilometers_per_hour&quot;>"
+        errorLine2="  ^">
+        <location
+            file="res/values-iw/cues.xml"
+            line="68"
+            column="3"/>
+    </issue>
+
+    <issue
+        id="UnusedQuantity"
+        message="For language &quot;iw&quot; (Hebrew) the following quantities are not relevant: `many`"
+        errorLine1="  &lt;plurals name=&quot;cue_miles_per_hour&quot;>"
+        errorLine2="  ^">
+        <location
+            file="res/values-iw/cues.xml"
+            line="74"
+            column="3"/>
+    </issue>
+
+    <issue
+        id="UnusedQuantity"
+        message="For language &quot;iw&quot; (Hebrew) the following quantities are not relevant: `many`"
+        errorLine1="  &lt;plurals name=&quot;cue_bpm&quot;>"
+        errorLine2="  ^">
+        <location
+            file="res/values-iw/cues.xml"
+            line="80"
+            column="3"/>
+    </issue>
+
+    <issue
+        id="UnusedQuantity"
+        message="For language &quot;iw&quot; (Hebrew) the following quantities are not relevant: `many`"
+        errorLine1="  &lt;plurals name=&quot;cue_rpm&quot;>"
+        errorLine2="  ^">
+        <location
+            file="res/values-iw/cues.xml"
+            line="86"
+            column="3"/>
+    </issue>
+
+    <issue
+        id="IconDuplicates"
+        message="The following unrelated icon files have identical contents: title_spinner_pressed.9.png, title_spinner_selected.9.png">
+        <location
+            file="res/drawable-hdpi/title_spinner_selected.9.png"/>
+        <location
+            file="res/drawable-hdpi/title_spinner_pressed.9.png"/>
+    </issue>
+
+</issues>
