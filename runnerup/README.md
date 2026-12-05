@@ -23,6 +23,20 @@ Parte de [RunnerUp](https://github.com/jonasoreland/runnerup)
    - **Subir** (antes «Cargar»), **Reanudar** (antes «Reiniciar»).
    - Erratas y plurales de la voz corregidos («1 hora», «1 pulsación por minuto»).
 
+3. **Requisitos del GPS, uno a uno**
+   - Al pulsar «Iniciar GPS», un asistente pide lo que falte en orden: primero
+     los **necesarios** y después los **opcionales**. Cada aviso dice cuál es,
+     por ejemplo «Necesario (1 de 2): Ubicación precisa».
+   - Necesarios: ubicación precisa («Mientras se usa la aplicación») y la
+     ubicación del teléfono activada.
+   - Opcionales (con «Omitir» o «No mostrar más»): notificaciones, actividad
+     física (cadencia), dispositivos cercanos (solo con pulsómetro configurado)
+     y optimización de batería.
+   - Ya no se pide «Todo el tiempo» (no se usa reloj Wear OS).
+   - Si Android ya no muestra la petición, explica qué tocar en los ajustes.
+   - Al abrir la app no sale ningún aviso.
+   - Deportes sin GPS (cinta, gimnasio): no piden ubicación.
+
 Siguen en inglés a propósito: mensajes internos de diagnóstico que no se ven,
 la traza técnica del panel de depuración del pulsómetro y nombres propios
 (Strava, Polar WearLink, Bluetooth LE…).

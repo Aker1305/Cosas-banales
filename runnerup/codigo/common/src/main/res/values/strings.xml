@@ -426,4 +426,32 @@
     <string name="Select_HR_provider">Select HR provider</string>
     <string name="HR_mock_1s">mock: %1$s</string>
     <string name="Path_simplification_tolerance_summary">The higher the tolerance, the smoother the path; however, this might reduce the length of the path (curves instead of sharp edges)</string>
+
+    <!-- GPS setup wizard -->
+    <string name="Setup_overview_title">Before starting the GPS</string>
+    <string name="Setup_overview_required">Required:</string>
+    <string name="Setup_overview_optional">Optional:</string>
+    <string name="Setup_overview_text">They will be requested one by one.</string>
+    <string name="Setup_begin">Start</string>
+    <string name="Setup_grant">Allow</string>
+    <string name="Setup_open_settings">Open settings</string>
+    <string name="Setup_skip">Skip</string>
+    <string name="Setup_kind_required_1d_2d">Required (%1$d of %2$d)</string>
+    <string name="Setup_kind_optional_1d_2d">Optional (%1$d of %2$d)</string>
+    <string name="Setup_location_title">Precise location</string>
+    <string name="Setup_location_text">Needed to record the route, distance and pace with the GPS.\n\nChoose \"While using the app\" and keep \"Precise location\" turned on. \"All the time\" is not needed.</string>
+    <string name="Setup_location_blocked">Android no longer shows the request. In the settings that will open: Permissions → Location → \"Allow only while using the app\" and turn on \"Use precise location\".</string>
+    <string name="Setup_gps_title">Phone location turned on</string>
+    <string name="Setup_gps_text">The phone\'s location (GPS) is turned off. Turn it on in the settings that will open, then go back.</string>
+    <string name="Setup_notifications_title">Notifications</string>
+    <string name="Setup_notifications_text">Shows the activity in progress in the notification bar and on the lock screen. Without it, recording still works.</string>
+    <string name="Setup_notifications_blocked">Android no longer shows the request. In the settings that will open: Notifications → turn them on.</string>
+    <string name="Setup_activity_title">Physical activity</string>
+    <string name="Setup_activity_text">Lets the step sensor measure your cadence (steps per minute). Without it, cadence is not recorded.</string>
+    <string name="Setup_activity_blocked">Android no longer shows the request. In the settings that will open: Permissions → Physical activity → Allow.</string>
+    <string name="Setup_bluetooth_title">Nearby devices</string>
+    <string name="Setup_bluetooth_text_1s">Needed to connect to the configured heart rate monitor (%1$s). Without it, heart rate is not recorded.</string>
+    <string name="Setup_bluetooth_blocked">Android no longer shows the request. In the settings that will open: Permissions → Nearby devices → Allow.</string>
+    <string name="Setup_battery_title">Battery optimization</string>
+    <string name="Setup_battery_text">To save battery, Android may stop the recording in the background, especially with the screen off. Recommended: let the app run without restrictions.</string>
 </resources>

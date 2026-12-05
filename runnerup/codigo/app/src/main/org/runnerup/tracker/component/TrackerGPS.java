@@ -123,14 +123,16 @@ public class TrackerGPS extends DefaultTrackerComponent implements TickListener 
   private static Location getLastKnownLocation(LocationManager lm, Context context) {
     String[] list = {GPS_PROVIDER, NETWORK_PROVIDER, PASSIVE_PROVIDER};
     Location lastLocation = null;
+    // Without any location permission no provider can be read (sports without GPS)
+    boolean hasLocationPermission =
+        ActivityCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED
+            || ActivityCompat.checkSelfPermission(
+                    context, Manifest.permission.ACCESS_COARSE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED;
     for (String s : list) {
-      if (s.equals(GPS_PROVIDER)
-          && (ActivityCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION)
-                  != PackageManager.PERMISSION_GRANTED
-              && ActivityCompat.checkSelfPermission(
-                      context, Manifest.permission.ACCESS_COARSE_LOCATION)
-                  != PackageManager.PERMISSION_GRANTED)) {
-        continue;
+      if (!hasLocationPermission) {
+        break;
       }
       Location tmp = lm.getLastKnownLocation(s);
       if (tmp == null) {

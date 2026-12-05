@@ -17,8 +17,6 @@
 
 package org.runnerup.view;
 
-import android.Manifest;
-import android.app.Activity;
 import android.app.NotificationManager;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
@@ -27,15 +25,11 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.ServiceConnection;
 import android.content.SharedPreferences;
-import android.content.pm.PackageManager;
-import android.content.res.Resources;
 import android.database.sqlite.SQLiteDatabase;
 import android.location.Location;
-import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
-import android.os.PowerManager;
 import android.provider.Settings;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -57,7 +51,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatDelegate;
-import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.preference.PreferenceManager;
@@ -81,7 +74,6 @@ import org.runnerup.notification.NotificationManagerDisplayStrategy;
 import org.runnerup.notification.NotificationStateManager;
 import org.runnerup.tracker.GpsInformation;
 import org.runnerup.tracker.Tracker;
-import org.runnerup.tracker.component.TrackerCadence;
 import org.runnerup.tracker.component.TrackerHRM;
 import org.runnerup.tracker.component.TrackerWear;
 import org.runnerup.util.Formatter;
@@ -123,6 +115,7 @@ public class StartFragment extends Fragment implements TickListener, GpsInformat
   private org.runnerup.tracker.GpsStatus mGpsStatus = null;
 
   private TabLayout tabLayout = null;
+  private final GpsSetupWizard gpsSetupWizard = new GpsSetupWizard(this, this::onGpsSetupFinished);
   private final ActivityResultLauncher<Intent> runActivityLauncher =
       registerForActivityResult(
           new ActivityResultContracts.StartActivityForResult(),
@@ -182,7 +175,6 @@ public class StartFragment extends Fragment implements TickListener, GpsInformat
   // Id to identify a permission request.
   // Note that the result is not used, the user is dropped back to initial view when a request is
   // done.
-  private static final int REQUEST_LOCATION = 3000;
   private static final int START_ACTIVITY = 112;
 
   private final SharedPreferences.OnSharedPreferenceChangeListener prefChangeListener =
@@ -582,8 +574,9 @@ public class StartFragment extends Fragment implements TickListener, GpsInformat
   }
 
   private void onGpsTrackerBound() {
-    // check and request permissions at startup
-    boolean missingEssentialPermission = checkPermissions(false);
+    // Only check at startup; requirements are requested when the GPS button is pressed
+    boolean missingEssentialPermission =
+        !GpsSetupWizard.requiredSatisfied(requireContext(), !sportWithoutGps);
     mTracker.setWithoutGps(sportWithoutGps);
     if (!missingEssentialPermission && getAutoStartGps()) {
       startGps();
@@ -777,189 +770,14 @@ public class StartFragment extends Fragment implements TickListener, GpsInformat
         updateView();
       };
 
-  private final OnClickListener gpsEnableClick =
-      v -> {
-        if (checkPermissions(true)) {
-          // Handle view update etc in permission callback
-          return;
-        }
+  private final OnClickListener gpsEnableClick = v -> gpsSetupWizard.start(!sportWithoutGps);
 
-        if (mTracker.getState() != TrackerState.CONNECTED) {
-          startGps();
-        }
-        updateView();
-      };
-
-  private List<String> getPermissions() {
-    List<String> requiredPerms = new ArrayList<>();
-    requiredPerms.add(Manifest.permission.ACCESS_FINE_LOCATION);
-    requiredPerms.add(Manifest.permission.ACCESS_COARSE_LOCATION);
-
-    Context ctx = requireContext();
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-      requiredPerms.add(Manifest.permission.ACCESS_BACKGROUND_LOCATION);
-
-      final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(ctx);
-      boolean enabled =
-          prefs.getBoolean(
-              this.getString(org.runnerup.R.string.pref_use_cadence_step_sensor), true);
-      if (enabled && TrackerCadence.isAvailable(ctx)) {
-        requiredPerms.add(Manifest.permission.ACTIVITY_RECOGNITION);
-      }
+  /** End of the requirement sequence started by the GPS button. */
+  private void onGpsSetupFinished(boolean requiredOk) {
+    if (requiredOk && mTracker != null && mTracker.getState() != TrackerState.CONNECTED) {
+      startGps();
     }
-
-    PackageManager packageManager = requireContext().getPackageManager();
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S /* Android12, sdk31*/
-        && (packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE)
-            || packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH))) {
-      final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(ctx);
-      final String btDeviceName = prefs.getString(getString(R.string.pref_bt_name), null);
-      if (btDeviceName != null && !btDeviceName.isEmpty()) {
-        requiredPerms.add(Manifest.permission.BLUETOOTH_CONNECT);
-        requiredPerms.add(Manifest.permission.BLUETOOTH_SCAN);
-      }
-    }
-
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-      requiredPerms.add(Manifest.permission.POST_NOTIFICATIONS);
-    }
-
-    return requiredPerms;
-  }
-
-  /**
-   * Check that required permissions are allowed
-   *
-   * @param popup
-   * @return
-   */
-  private boolean checkPermissions(boolean popup) {
-    boolean missingEssentialPermission = false;
-    boolean missingAnyPermission = false;
-    List<String> requiredPerms = getPermissions();
-    List<String> requestPerms = new ArrayList<>();
-    Context ctx = requireContext();
-
-    for (final String perm : requiredPerms) {
-      if (ContextCompat.checkSelfPermission(ctx, perm) != PackageManager.PERMISSION_GRANTED) {
-        missingAnyPermission = true;
-        // Filter non essential permissions for result
-        boolean nonEssential =
-            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-                    && perm.equals(Manifest.permission.ACTIVITY_RECOGNITION)
-                || Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-                    && (perm.equals(Manifest.permission.BLUETOOTH_CONNECT)
-                        || perm.equals(Manifest.permission.BLUETOOTH_SCAN))
-                || Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                    && perm.equals(Manifest.permission.POST_NOTIFICATIONS));
-        missingEssentialPermission = missingEssentialPermission || !nonEssential;
-        if (ActivityCompat.shouldShowRequestPermissionRationale(requireActivity(), perm)) {
-          // A denied permission, show motivation in a popup
-          String s = "Permission " + perm + " is explicitly denied";
-          Log.i(getClass().getName(), s);
-        } else {
-          requestPerms.add(perm);
-        }
-      }
-    }
-
-    if (missingAnyPermission) {
-      final String[] permissions = new String[requestPerms.size()];
-      requestPerms.toArray(permissions);
-
-      if (popup && missingEssentialPermission || !requestPerms.isEmpty()) {
-        // Essential or requestable permissions missing
-        String baseMessage =
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-                ? getString(org.runnerup.common.R.string.GPS_permission_text_Android12)
-                : Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-                    ? getString(org.runnerup.common.R.string.GPS_permission_text)
-                    : getString(org.runnerup.common.R.string.GPS_permission_text_pre_Android10);
-
-        AlertDialog.Builder builder =
-            new AlertDialog.Builder(ctx)
-                .setTitle(org.runnerup.common.R.string.GPS_permission_required)
-                .setNegativeButton(
-                    org.runnerup.common.R.string.Cancel, (dialog, which) -> dialog.dismiss());
-        if (!requestPerms.isEmpty()) {
-          // Let Android request the permissions
-          builder
-              .setPositiveButton(
-                  org.runnerup.common.R.string.OK,
-                  (dialog, id) -> {
-                    Activity activity = getActivity();
-                    if (activity != null) {
-                      ActivityCompat.requestPermissions(activity, permissions, REQUEST_LOCATION);
-                    }
-                  })
-              .setMessage(
-                  baseMessage
-                      + "\n"
-                      + getString(org.runnerup.common.R.string.Request_permission_text));
-        } else {
-          // Open settings for the app (no direct shortcut to permissions)
-          Intent intent =
-              new Intent()
-                  .setAction(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-                  .setData(Uri.fromParts("package", ctx.getPackageName(), null));
-          builder
-              .setPositiveButton(
-                  org.runnerup.common.R.string.OK, (dialog, id) -> startActivity(intent))
-              .setMessage(
-                  baseMessage
-                      + "\n\n"
-                      + getString(org.runnerup.common.R.string.Request_permission_text));
-        }
-        builder.show();
-      }
-    }
-
-    // https://developer.android.com/training/monitoring-device-state/doze-standby#support_for_other_use_cases
-    // Permission REQUEST_IGNORE_BATTERY_OPTIMIZATIONS requires special approval in Play
-    final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(ctx);
-    final Resources res = this.getResources();
-    final boolean suppressOptimizeBatteryPopup =
-        prefs.getBoolean(res.getString(R.string.pref_suppress_battery_optimization_popup), false);
-    PowerManager pm = ContextCompat.getSystemService(ctx, PowerManager.class);
-    if ((popup || getAutoStartGps())
-        && !suppressOptimizeBatteryPopup
-        && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
-        && !pm.isIgnoringBatteryOptimizations(ctx.getPackageName())) {
-      Intent intent;
-      int msgId;
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-        // Around Android 9 the Battery usage setting is available in the app setting too, which is
-        // easier to
-        // change than in the system settings
-        intent =
-            new Intent()
-                .setAction(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-                .setData(Uri.fromParts("package", ctx.getPackageName(), null));
-        msgId = org.runnerup.common.R.string.Battery_optimization_check_text_Android9;
-      } else {
-        intent = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
-        msgId = org.runnerup.common.R.string.Battery_optimization_check_text;
-      }
-
-      new AlertDialog.Builder(ctx)
-          .setTitle(org.runnerup.common.R.string.Battery_optimization_check)
-          .setMessage(msgId)
-          .setPositiveButton(
-              org.runnerup.common.R.string.OK, (dialog, which) -> this.startActivity(intent))
-          .setNeutralButton(
-              org.runnerup.common.R.string.Do_not_show_again,
-              (dialog, which) ->
-                  prefs
-                      .edit()
-                      .putBoolean(
-                          res.getString(R.string.pref_suppress_battery_optimization_popup), true)
-                      .apply())
-          .setNegativeButton(
-              org.runnerup.common.R.string.Cancel, (dialog, which) -> dialog.dismiss())
-          .show();
-    }
-
-    return missingEssentialPermission;
+    updateView();
   }
 
   private void toggleStatusDetails() {

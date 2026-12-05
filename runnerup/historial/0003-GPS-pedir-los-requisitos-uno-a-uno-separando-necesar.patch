@@ -1,0 +1,952 @@
+From 678d9cb9e895f8a1ef54cdfdec0014d9d1e7a2d0 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 5 Dec 2026 10:40:44 +0000
+Subject: [PATCH 3/3] GPS: pedir los requisitos uno a uno, separando necesarios
+ y opcionales
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+- Nuevo asistente GpsSetupWizard al pulsar el botón del GPS:
+  necesarios (ubicación precisa, ubicación del teléfono activada) y
+  después opcionales (notificaciones, actividad física, dispositivos
+  cercanos, optimización de batería), cada uno con su explicación
+- Al conceder un requisito se muestra el siguiente
+- Ya no se pide la ubicación "Todo el tiempo"
+- Si Android bloquea la petición, se explica qué tocar en los ajustes
+- Al abrir la app ya no salen avisos; solo se comprueba
+- Los deportes sin GPS no requieren ubicación
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01X5W6dUBgnJqb3n2Mh9NMPh
+---
+ app/AndroidManifest.xml                       |   2 +
+ .../tracker/component/TrackerGPS.java         |  16 +-
+ .../org/runnerup/view/GpsSetupWizard.java     | 528 ++++++++++++++++++
+ .../main/org/runnerup/view/StartFragment.java | 202 +------
+ common/src/main/res/values-es/strings.xml     |  28 +
+ common/src/main/res/values/strings.xml        |  28 +
+ 6 files changed, 605 insertions(+), 199 deletions(-)
+ create mode 100644 app/src/main/org/runnerup/view/GpsSetupWizard.java
+
+diff --git a/app/AndroidManifest.xml b/app/AndroidManifest.xml
+index 374b09e..5bcec74 100644
+--- a/app/AndroidManifest.xml
++++ b/app/AndroidManifest.xml
+@@ -40,6 +40,8 @@
+         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+         android:maxSdkVersion="28" />
+     <uses-permission android:name="android.permission.WAKE_LOCK" />
++    <!-- Uso personal: permite pedir directamente quitar la optimización de batería -->
++    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+     <uses-permission android:name="android.permission.INTERNET" />
+     <uses-permission
+         android:name="android.permission.FOREGROUND_SERVICE"
+diff --git a/app/src/main/org/runnerup/tracker/component/TrackerGPS.java b/app/src/main/org/runnerup/tracker/component/TrackerGPS.java
+index 3ef533b..692fcca 100644
+--- a/app/src/main/org/runnerup/tracker/component/TrackerGPS.java
++++ b/app/src/main/org/runnerup/tracker/component/TrackerGPS.java
+@@ -123,14 +123,16 @@ public class TrackerGPS extends DefaultTrackerComponent implements TickListener
+   private static Location getLastKnownLocation(LocationManager lm, Context context) {
+     String[] list = {GPS_PROVIDER, NETWORK_PROVIDER, PASSIVE_PROVIDER};
+     Location lastLocation = null;
++    // Without any location permission no provider can be read (sports without GPS)
++    boolean hasLocationPermission =
++        ActivityCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION)
++                == PackageManager.PERMISSION_GRANTED
++            || ActivityCompat.checkSelfPermission(
++                    context, Manifest.permission.ACCESS_COARSE_LOCATION)
++                == PackageManager.PERMISSION_GRANTED;
+     for (String s : list) {
+-      if (s.equals(GPS_PROVIDER)
+-          && (ActivityCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION)
+-                  != PackageManager.PERMISSION_GRANTED
+-              && ActivityCompat.checkSelfPermission(
+-                      context, Manifest.permission.ACCESS_COARSE_LOCATION)
+-                  != PackageManager.PERMISSION_GRANTED)) {
+-        continue;
++      if (!hasLocationPermission) {
++        break;
+       }
+       Location tmp = lm.getLastKnownLocation(s);
+       if (tmp == null) {
+diff --git a/app/src/main/org/runnerup/view/GpsSetupWizard.java b/app/src/main/org/runnerup/view/GpsSetupWizard.java
+new file mode 100644
+index 0000000..3bd873b
+--- /dev/null
++++ b/app/src/main/org/runnerup/view/GpsSetupWizard.java
+@@ -0,0 +1,528 @@
++/*
++ * Copyright (C) 2026
++ *
++ *  This program is free software: you can redistribute it and/or modify
++ *  it under the terms of the GNU General Public License as published by
++ *  the Free Software Foundation, either version 3 of the License, or
++ *  (at your option) any later version.
++ *
++ *  This program is distributed in the hope that it will be useful,
++ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
++ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ *  GNU General Public License for more details.
++ *
++ *  You should have received a copy of the GNU General Public License
++ *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
++ */
++
++package org.runnerup.view;
++
++import android.Manifest;
++import android.annotation.SuppressLint;
++import android.content.ActivityNotFoundException;
++import android.content.Context;
++import android.content.Intent;
++import android.content.SharedPreferences;
++import android.content.pm.PackageManager;
++import android.location.LocationManager;
++import android.net.Uri;
++import android.os.Build;
++import android.os.PowerManager;
++import android.provider.Settings;
++import androidx.activity.result.ActivityResultLauncher;
++import androidx.activity.result.contract.ActivityResultContracts;
++import androidx.appcompat.app.AlertDialog;
++import androidx.core.content.ContextCompat;
++import androidx.fragment.app.Fragment;
++import androidx.preference.PreferenceManager;
++import java.util.ArrayList;
++import java.util.HashSet;
++import java.util.List;
++import java.util.Map;
++import java.util.Set;
++import org.runnerup.R;
++import org.runnerup.common.R.string;
++import org.runnerup.tracker.component.TrackerCadence;
++
++/**
++ * Guides the user through what the GPS needs, one requirement at a time.
++ *
++ * <p>Required steps come first (precise location, phone location turned on). Optional steps follow
++ * (notifications, physical activity, nearby devices, battery optimization). Each dialog states
++ * whether the step is required or optional. When a step is resolved the next pending one is shown.
++ * Cancelling a required step stops the sequence; an optional step can be skipped for now or never
++ * asked again.
++ *
++ * <p>Background location ("Allow all the time") is not requested: recording runs in a foreground
++ * service of type location, which works with "While using the app".
++ */
++public class GpsSetupWizard {
++
++  /** Called when the sequence ends. */
++  public interface Listener {
++    /**
++     * @param requiredOk true if every required step is satisfied
++     */
++    void onGpsSetupFinished(boolean requiredOk);
++  }
++
++  private enum Step {
++    LOCATION(true),
++    GPS_ON(true),
++    NOTIFICATIONS(false),
++    ACTIVITY(false),
++    BLUETOOTH(false),
++    BATTERY(false);
++
++    final boolean required;
++
++    Step(boolean required) {
++      this.required = required;
++    }
++  }
++
++  private static final String PREF_ASKED_PREFIX = "gps_setup_asked_";
++  private static final String PREF_NEVER_PREFIX = "gps_setup_never_";
++
++  private final Fragment fragment;
++  private final Listener listener;
++  private final ActivityResultLauncher<String[]> permissionLauncher;
++  private final ActivityResultLauncher<Intent> settingsLauncher;
++
++  /** Optional steps handled (granted, skipped or attempted) in the current sequence. */
++  private final Set<Step> handled = new HashSet<>();
++
++  private boolean withGps = true;
++  private boolean running = false;
++  private AlertDialog dialog = null;
++
++  /** Must be created before the fragment is created (field initializer or constructor). */
++  public GpsSetupWizard(Fragment fragment, Listener listener) {
++    this.fragment = fragment;
++    this.listener = listener;
++    this.permissionLauncher =
++        fragment.registerForActivityResult(
++            new ActivityResultContracts.RequestMultiplePermissions(), this::onPermissionResult);
++    this.settingsLauncher =
++        fragment.registerForActivityResult(
++            new ActivityResultContracts.StartActivityForResult(), result -> next());
++  }
++
++  /** True if every required step is satisfied, without showing anything. */
++  public static boolean requiredSatisfied(Context ctx, boolean withGps) {
++    if (!withGps) {
++      return true;
++    }
++    return isLocationGranted(ctx) && isGpsOn(ctx);
++  }
++
++  /**
++   * Starts the sequence. If nothing is pending, the listener is called at once.
++   *
++   * @param withGps false for sports without GPS (only optional steps apply)
++   */
++  public void start(boolean withGps) {
++    if (running) {
++      return;
++    }
++    this.withGps = withGps;
++    this.running = true;
++    handled.clear();
++
++    List<Step> pending = pendingSteps();
++    if (pending.size() > 1) {
++      showOverview(pending);
++    } else {
++      next();
++    }
++  }
++
++  // --- Sequence ---
++
++  private void next() {
++    if (!running || !fragment.isAdded()) {
++      running = false;
++      return;
++    }
++    List<Step> pending = pendingSteps();
++    if (pending.isEmpty()) {
++      finish();
++      return;
++    }
++    showStep(pending.get(0), pending);
++  }
++
++  private void finish() {
++    running = false;
++    dismissDialog();
++    if (fragment.isAdded()) {
++      listener.onGpsSetupFinished(requiredSatisfied(fragment.requireContext(), withGps));
++    }
++  }
++
++  private void cancel() {
++    running = false;
++    dismissDialog();
++    if (fragment.isAdded()) {
++      listener.onGpsSetupFinished(false);
++    }
++  }
++
++  /** Steps not yet satisfied, required first, excluding optional steps already handled. */
++  private List<Step> pendingSteps() {
++    Context ctx = fragment.requireContext();
++    List<Step> list = new ArrayList<>();
++    for (Step step : Step.values()) {
++      if (!applies(ctx, step) || isSatisfied(ctx, step)) {
++        continue;
++      }
++      if (!step.required && (handled.contains(step) || isNeverAsk(ctx, step))) {
++        continue;
++      }
++      list.add(step);
++    }
++    return list;
++  }
++
++  private boolean applies(Context ctx, Step step) {
++    switch (step) {
++      case LOCATION:
++      case GPS_ON:
++        return withGps;
++      case NOTIFICATIONS:
++        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU;
++      case ACTIVITY:
++        {
++          if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
++            return false;
++          }
++          SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(ctx);
++          boolean enabled =
++              prefs.getBoolean(ctx.getString(R.string.pref_use_cadence_step_sensor), true);
++          return enabled && TrackerCadence.isAvailable(ctx);
++        }
++      case BLUETOOTH:
++        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && hrmName(ctx) != null;
++      case BATTERY:
++        return true;
++    }
++    return false;
++  }
++
++  private static boolean isSatisfied(Context ctx, Step step) {
++    switch (step) {
++      case LOCATION:
++        return isLocationGranted(ctx);
++      case GPS_ON:
++        return isGpsOn(ctx);
++      case NOTIFICATIONS:
++      case ACTIVITY:
++      case BLUETOOTH:
++        return allGranted(ctx, permissionsFor(step));
++      case BATTERY:
++        {
++          PowerManager pm = ContextCompat.getSystemService(ctx, PowerManager.class);
++          return pm == null || pm.isIgnoringBatteryOptimizations(ctx.getPackageName());
++        }
++    }
++    return true;
++  }
++
++  private static String[] permissionsFor(Step step) {
++    switch (step) {
++      case LOCATION:
++        return new String[] {
++          Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION
++        };
++      case NOTIFICATIONS:
++        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
++            ? new String[] {Manifest.permission.POST_NOTIFICATIONS}
++            : new String[0];
++      case ACTIVITY:
++        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
++            ? new String[] {Manifest.permission.ACTIVITY_RECOGNITION}
++            : new String[0];
++      case BLUETOOTH:
++        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
++            ? new String[] {
++              Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN
++            }
++            : new String[0];
++      default:
++        return new String[0];
++    }
++  }
++
++  private static boolean isLocationGranted(Context ctx) {
++    // Precise location is required: approximate location is not enough to record a route.
++    return ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION)
++        == PackageManager.PERMISSION_GRANTED;
++  }
++
++  private static boolean isGpsOn(Context ctx) {
++    LocationManager lm = ContextCompat.getSystemService(ctx, LocationManager.class);
++    return lm != null && lm.isProviderEnabled(LocationManager.GPS_PROVIDER);
++  }
++
++  private static boolean allGranted(Context ctx, String[] perms) {
++    for (String p : perms) {
++      if (ContextCompat.checkSelfPermission(ctx, p) != PackageManager.PERMISSION_GRANTED) {
++        return false;
++      }
++    }
++    return true;
++  }
++
++  private static String hrmName(Context ctx) {
++    SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(ctx);
++    String name = prefs.getString(ctx.getString(R.string.pref_bt_name), null);
++    return (name == null || name.isEmpty()) ? null : name;
++  }
++
++  /**
++   * True if Android will no longer show the permission request (denied twice, or "don't ask
++   * again"): the only way left is the app settings.
++   */
++  private boolean isBlocked(Step step) {
++    Context ctx = fragment.requireContext();
++    SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(ctx);
++    for (String p : permissionsFor(step)) {
++      if (ContextCompat.checkSelfPermission(ctx, p) == PackageManager.PERMISSION_GRANTED) {
++        continue;
++      }
++      boolean askedBefore = prefs.getBoolean(PREF_ASKED_PREFIX + p, false);
++      if (askedBefore && !fragment.shouldShowRequestPermissionRationale(p)) {
++        return true;
++      }
++    }
++    return false;
++  }
++
++  private static boolean isNeverAsk(Context ctx, Step step) {
++    SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(ctx);
++    if (step == Step.BATTERY
++        && prefs.getBoolean(
++            ctx.getString(R.string.pref_suppress_battery_optimization_popup), false)) {
++      return true;
++    }
++    return prefs.getBoolean(PREF_NEVER_PREFIX + step.name(), false);
++  }
++
++  private void setNeverAsk(Step step) {
++    Context ctx = fragment.requireContext();
++    SharedPreferences.Editor editor = PreferenceManager.getDefaultSharedPreferences(ctx).edit();
++    editor.putBoolean(PREF_NEVER_PREFIX + step.name(), true);
++    if (step == Step.BATTERY) {
++      editor.putBoolean(ctx.getString(R.string.pref_suppress_battery_optimization_popup), true);
++    }
++    editor.apply();
++  }
++
++  // --- Dialogs ---
++
++  private void showOverview(List<Step> pending) {
++    Context ctx = fragment.requireContext();
++    StringBuilder required = new StringBuilder();
++    StringBuilder optional = new StringBuilder();
++    for (Step step : pending) {
++      StringBuilder sb = step.required ? required : optional;
++      sb.append("\n• ").append(ctx.getString(titleOf(step)));
++    }
++    StringBuilder msg = new StringBuilder();
++    if (required.length() > 0) {
++      msg.append(ctx.getString(string.Setup_overview_required)).append(required).append("\n\n");
++    }
++    if (optional.length() > 0) {
++      msg.append(ctx.getString(string.Setup_overview_optional)).append(optional).append("\n\n");
++    }
++    msg.append(ctx.getString(string.Setup_overview_text));
++
++    showDialog(
++        new AlertDialog.Builder(ctx)
++            .setTitle(string.Setup_overview_title)
++            .setMessage(msg.toString())
++            .setPositiveButton(string.Setup_begin, (d, w) -> next())
++            .setNegativeButton(string.Cancel, (d, w) -> cancel()));
++  }
++
++  private void showStep(Step step, List<Step> pending) {
++    Context ctx = fragment.requireContext();
++
++    // Position of this step among the pending steps of the same kind
++    int total = 0;
++    int index = 0;
++    for (Step s : pending) {
++      if (s.required == step.required) {
++        total++;
++        if (s == step) {
++          index = total;
++        }
++      }
++    }
++    String kind =
++        ctx.getString(
++            step.required ? string.Setup_kind_required_1d_2d : string.Setup_kind_optional_1d_2d,
++            index,
++            total);
++    String title = kind + ": " + ctx.getString(titleOf(step));
++
++    boolean blocked = isBlocked(step);
++    String message = textOf(ctx, step);
++    if (blocked) {
++      message += "\n\n" + ctx.getString(blockedTextOf(step));
++    }
++
++    AlertDialog.Builder builder =
++        new AlertDialog.Builder(ctx)
++            .setTitle(title)
++            .setMessage(message)
++            .setPositiveButton(
++                blocked ? string.Setup_open_settings : actionOf(step),
++                (d, w) -> act(step, blocked));
++    if (step.required) {
++      builder.setNegativeButton(string.Cancel, (d, w) -> cancel());
++    } else {
++      builder
++          .setNegativeButton(
++              string.Setup_skip,
++              (d, w) -> {
++                handled.add(step);
++                next();
++              })
++          .setNeutralButton(
++              string.Do_not_show_again,
++              (d, w) -> {
++                setNeverAsk(step);
++                handled.add(step);
++                next();
++              });
++    }
++    showDialog(builder);
++  }
++
++  private void showDialog(AlertDialog.Builder builder) {
++    dismissDialog();
++    dialog = builder.setCancelable(false).create();
++    dialog.show();
++  }
++
++  private void dismissDialog() {
++    if (dialog != null && dialog.isShowing()) {
++      dialog.dismiss();
++    }
++    dialog = null;
++  }
++
++  // --- Actions ---
++
++  @SuppressLint("BatteryLife") // personal build, not distributed through Google Play
++  private void act(Step step, boolean blocked) {
++    Context ctx = fragment.requireContext();
++    if (!step.required) {
++      // Ask an optional step only once per sequence, whatever the answer
++      handled.add(step);
++    }
++
++    if (blocked) {
++      settingsLauncher.launch(appSettingsIntent(ctx));
++      return;
++    }
++
++    switch (step) {
++      case GPS_ON:
++        settingsLauncher.launch(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));
++        return;
++      case BATTERY:
++        {
++          Intent intent =
++              new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
++                  .setData(Uri.fromParts("package", ctx.getPackageName(), null));
++          try {
++            settingsLauncher.launch(intent);
++          } catch (ActivityNotFoundException e) {
++            // Some manufacturers remove this system dialog
++            settingsLauncher.launch(appSettingsIntent(ctx));
++          }
++          return;
++        }
++      default:
++        String[] perms = permissionsFor(step);
++        SharedPreferences.Editor editor = PreferenceManager.getDefaultSharedPreferences(ctx).edit();
++        for (String p : perms) {
++          editor.putBoolean(PREF_ASKED_PREFIX + p, true);
++        }
++        editor.apply();
++        permissionLauncher.launch(perms);
++    }
++  }
++
++  private void onPermissionResult(Map<String, Boolean> result) {
++    // Whatever the answer, show the next pending step. A denied required step is shown again,
++    // now with the instructions for the app settings if Android blocks the request.
++    next();
++  }
++
++  private static Intent appSettingsIntent(Context ctx) {
++    return new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
++        .setData(Uri.fromParts("package", ctx.getPackageName(), null));
++  }
++
++  // --- Texts ---
++
++  private static int titleOf(Step step) {
++    switch (step) {
++      case LOCATION:
++        return string.Setup_location_title;
++      case GPS_ON:
++        return string.Setup_gps_title;
++      case NOTIFICATIONS:
++        return string.Setup_notifications_title;
++      case ACTIVITY:
++        return string.Setup_activity_title;
++      case BLUETOOTH:
++        return string.Setup_bluetooth_title;
++      default:
++        return string.Setup_battery_title;
++    }
++  }
++
++  private static String textOf(Context ctx, Step step) {
++    switch (step) {
++      case LOCATION:
++        return ctx.getString(string.Setup_location_text);
++      case GPS_ON:
++        return ctx.getString(string.Setup_gps_text);
++      case NOTIFICATIONS:
++        return ctx.getString(string.Setup_notifications_text);
++      case ACTIVITY:
++        return ctx.getString(string.Setup_activity_text);
++      case BLUETOOTH:
++        return ctx.getString(string.Setup_bluetooth_text_1s, hrmName(ctx));
++      default:
++        return ctx.getString(string.Setup_battery_text);
++    }
++  }
++
++  private static int blockedTextOf(Step step) {
++    switch (step) {
++      case LOCATION:
++        return string.Setup_location_blocked;
++      case NOTIFICATIONS:
++        return string.Setup_notifications_blocked;
++      case ACTIVITY:
++        return string.Setup_activity_blocked;
++      default:
++        return string.Setup_bluetooth_blocked;
++    }
++  }
++
++  private static int actionOf(Step step) {
++    switch (step) {
++      case GPS_ON:
++      case BATTERY:
++        return string.Setup_open_settings;
++      default:
++        return string.Setup_grant;
++    }
++  }
++}
+diff --git a/app/src/main/org/runnerup/view/StartFragment.java b/app/src/main/org/runnerup/view/StartFragment.java
+index e4ad1a6..bfa44f4 100644
+--- a/app/src/main/org/runnerup/view/StartFragment.java
++++ b/app/src/main/org/runnerup/view/StartFragment.java
+@@ -17,8 +17,6 @@
+ 
+ package org.runnerup.view;
+ 
+-import android.Manifest;
+-import android.app.Activity;
+ import android.app.NotificationManager;
+ import android.content.BroadcastReceiver;
+ import android.content.ComponentName;
+@@ -27,15 +25,11 @@ import android.content.Intent;
+ import android.content.IntentFilter;
+ import android.content.ServiceConnection;
+ import android.content.SharedPreferences;
+-import android.content.pm.PackageManager;
+-import android.content.res.Resources;
+ import android.database.sqlite.SQLiteDatabase;
+ import android.location.Location;
+-import android.net.Uri;
+ import android.os.Build;
+ import android.os.Bundle;
+ import android.os.IBinder;
+-import android.os.PowerManager;
+ import android.provider.Settings;
+ import android.util.Log;
+ import android.view.LayoutInflater;
+@@ -57,7 +51,6 @@ import androidx.annotation.NonNull;
+ import androidx.annotation.Nullable;
+ import androidx.appcompat.app.AlertDialog;
+ import androidx.appcompat.app.AppCompatDelegate;
+-import androidx.core.app.ActivityCompat;
+ import androidx.core.content.ContextCompat;
+ import androidx.fragment.app.Fragment;
+ import androidx.preference.PreferenceManager;
+@@ -81,7 +74,6 @@ import org.runnerup.notification.NotificationManagerDisplayStrategy;
+ import org.runnerup.notification.NotificationStateManager;
+ import org.runnerup.tracker.GpsInformation;
+ import org.runnerup.tracker.Tracker;
+-import org.runnerup.tracker.component.TrackerCadence;
+ import org.runnerup.tracker.component.TrackerHRM;
+ import org.runnerup.tracker.component.TrackerWear;
+ import org.runnerup.util.Formatter;
+@@ -123,6 +115,7 @@ public class StartFragment extends Fragment implements TickListener, GpsInformat
+   private org.runnerup.tracker.GpsStatus mGpsStatus = null;
+ 
+   private TabLayout tabLayout = null;
++  private final GpsSetupWizard gpsSetupWizard = new GpsSetupWizard(this, this::onGpsSetupFinished);
+   private final ActivityResultLauncher<Intent> runActivityLauncher =
+       registerForActivityResult(
+           new ActivityResultContracts.StartActivityForResult(),
+@@ -182,7 +175,6 @@ public class StartFragment extends Fragment implements TickListener, GpsInformat
+   // Id to identify a permission request.
+   // Note that the result is not used, the user is dropped back to initial view when a request is
+   // done.
+-  private static final int REQUEST_LOCATION = 3000;
+   private static final int START_ACTIVITY = 112;
+ 
+   private final SharedPreferences.OnSharedPreferenceChangeListener prefChangeListener =
+@@ -582,8 +574,9 @@ public class StartFragment extends Fragment implements TickListener, GpsInformat
+   }
+ 
+   private void onGpsTrackerBound() {
+-    // check and request permissions at startup
+-    boolean missingEssentialPermission = checkPermissions(false);
++    // Only check at startup; requirements are requested when the GPS button is pressed
++    boolean missingEssentialPermission =
++        !GpsSetupWizard.requiredSatisfied(requireContext(), !sportWithoutGps);
+     mTracker.setWithoutGps(sportWithoutGps);
+     if (!missingEssentialPermission && getAutoStartGps()) {
+       startGps();
+@@ -777,189 +770,14 @@ public class StartFragment extends Fragment implements TickListener, GpsInformat
+         updateView();
+       };
+ 
+-  private final OnClickListener gpsEnableClick =
+-      v -> {
+-        if (checkPermissions(true)) {
+-          // Handle view update etc in permission callback
+-          return;
+-        }
+-
+-        if (mTracker.getState() != TrackerState.CONNECTED) {
+-          startGps();
+-        }
+-        updateView();
+-      };
+-
+-  private List<String> getPermissions() {
+-    List<String> requiredPerms = new ArrayList<>();
+-    requiredPerms.add(Manifest.permission.ACCESS_FINE_LOCATION);
+-    requiredPerms.add(Manifest.permission.ACCESS_COARSE_LOCATION);
+-
+-    Context ctx = requireContext();
+-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+-      requiredPerms.add(Manifest.permission.ACCESS_BACKGROUND_LOCATION);
+-
+-      final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(ctx);
+-      boolean enabled =
+-          prefs.getBoolean(
+-              this.getString(org.runnerup.R.string.pref_use_cadence_step_sensor), true);
+-      if (enabled && TrackerCadence.isAvailable(ctx)) {
+-        requiredPerms.add(Manifest.permission.ACTIVITY_RECOGNITION);
+-      }
+-    }
+-
+-    PackageManager packageManager = requireContext().getPackageManager();
+-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S /* Android12, sdk31*/
+-        && (packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE)
+-            || packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH))) {
+-      final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(ctx);
+-      final String btDeviceName = prefs.getString(getString(R.string.pref_bt_name), null);
+-      if (btDeviceName != null && !btDeviceName.isEmpty()) {
+-        requiredPerms.add(Manifest.permission.BLUETOOTH_CONNECT);
+-        requiredPerms.add(Manifest.permission.BLUETOOTH_SCAN);
+-      }
+-    }
+-
+-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+-      requiredPerms.add(Manifest.permission.POST_NOTIFICATIONS);
+-    }
+-
+-    return requiredPerms;
+-  }
+-
+-  /**
+-   * Check that required permissions are allowed
+-   *
+-   * @param popup
+-   * @return
+-   */
+-  private boolean checkPermissions(boolean popup) {
+-    boolean missingEssentialPermission = false;
+-    boolean missingAnyPermission = false;
+-    List<String> requiredPerms = getPermissions();
+-    List<String> requestPerms = new ArrayList<>();
+-    Context ctx = requireContext();
+-
+-    for (final String perm : requiredPerms) {
+-      if (ContextCompat.checkSelfPermission(ctx, perm) != PackageManager.PERMISSION_GRANTED) {
+-        missingAnyPermission = true;
+-        // Filter non essential permissions for result
+-        boolean nonEssential =
+-            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+-                    && perm.equals(Manifest.permission.ACTIVITY_RECOGNITION)
+-                || Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+-                    && (perm.equals(Manifest.permission.BLUETOOTH_CONNECT)
+-                        || perm.equals(Manifest.permission.BLUETOOTH_SCAN))
+-                || Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+-                    && perm.equals(Manifest.permission.POST_NOTIFICATIONS));
+-        missingEssentialPermission = missingEssentialPermission || !nonEssential;
+-        if (ActivityCompat.shouldShowRequestPermissionRationale(requireActivity(), perm)) {
+-          // A denied permission, show motivation in a popup
+-          String s = "Permission " + perm + " is explicitly denied";
+-          Log.i(getClass().getName(), s);
+-        } else {
+-          requestPerms.add(perm);
+-        }
+-      }
+-    }
++  private final OnClickListener gpsEnableClick = v -> gpsSetupWizard.start(!sportWithoutGps);
+ 
+-    if (missingAnyPermission) {
+-      final String[] permissions = new String[requestPerms.size()];
+-      requestPerms.toArray(permissions);
+-
+-      if (popup && missingEssentialPermission || !requestPerms.isEmpty()) {
+-        // Essential or requestable permissions missing
+-        String baseMessage =
+-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+-                ? getString(org.runnerup.common.R.string.GPS_permission_text_Android12)
+-                : Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+-                    ? getString(org.runnerup.common.R.string.GPS_permission_text)
+-                    : getString(org.runnerup.common.R.string.GPS_permission_text_pre_Android10);
+-
+-        AlertDialog.Builder builder =
+-            new AlertDialog.Builder(ctx)
+-                .setTitle(org.runnerup.common.R.string.GPS_permission_required)
+-                .setNegativeButton(
+-                    org.runnerup.common.R.string.Cancel, (dialog, which) -> dialog.dismiss());
+-        if (!requestPerms.isEmpty()) {
+-          // Let Android request the permissions
+-          builder
+-              .setPositiveButton(
+-                  org.runnerup.common.R.string.OK,
+-                  (dialog, id) -> {
+-                    Activity activity = getActivity();
+-                    if (activity != null) {
+-                      ActivityCompat.requestPermissions(activity, permissions, REQUEST_LOCATION);
+-                    }
+-                  })
+-              .setMessage(
+-                  baseMessage
+-                      + "\n"
+-                      + getString(org.runnerup.common.R.string.Request_permission_text));
+-        } else {
+-          // Open settings for the app (no direct shortcut to permissions)
+-          Intent intent =
+-              new Intent()
+-                  .setAction(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+-                  .setData(Uri.fromParts("package", ctx.getPackageName(), null));
+-          builder
+-              .setPositiveButton(
+-                  org.runnerup.common.R.string.OK, (dialog, id) -> startActivity(intent))
+-              .setMessage(
+-                  baseMessage
+-                      + "\n\n"
+-                      + getString(org.runnerup.common.R.string.Request_permission_text));
+-        }
+-        builder.show();
+-      }
+-    }
+-
+-    // https://developer.android.com/training/monitoring-device-state/doze-standby#support_for_other_use_cases
+-    // Permission REQUEST_IGNORE_BATTERY_OPTIMIZATIONS requires special approval in Play
+-    final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(ctx);
+-    final Resources res = this.getResources();
+-    final boolean suppressOptimizeBatteryPopup =
+-        prefs.getBoolean(res.getString(R.string.pref_suppress_battery_optimization_popup), false);
+-    PowerManager pm = ContextCompat.getSystemService(ctx, PowerManager.class);
+-    if ((popup || getAutoStartGps())
+-        && !suppressOptimizeBatteryPopup
+-        && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+-        && !pm.isIgnoringBatteryOptimizations(ctx.getPackageName())) {
+-      Intent intent;
+-      int msgId;
+-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+-        // Around Android 9 the Battery usage setting is available in the app setting too, which is
+-        // easier to
+-        // change than in the system settings
+-        intent =
+-            new Intent()
+-                .setAction(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+-                .setData(Uri.fromParts("package", ctx.getPackageName(), null));
+-        msgId = org.runnerup.common.R.string.Battery_optimization_check_text_Android9;
+-      } else {
+-        intent = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+-        msgId = org.runnerup.common.R.string.Battery_optimization_check_text;
+-      }
+-
+-      new AlertDialog.Builder(ctx)
+-          .setTitle(org.runnerup.common.R.string.Battery_optimization_check)
+-          .setMessage(msgId)
+-          .setPositiveButton(
+-              org.runnerup.common.R.string.OK, (dialog, which) -> this.startActivity(intent))
+-          .setNeutralButton(
+-              org.runnerup.common.R.string.Do_not_show_again,
+-              (dialog, which) ->
+-                  prefs
+-                      .edit()
+-                      .putBoolean(
+-                          res.getString(R.string.pref_suppress_battery_optimization_popup), true)
+-                      .apply())
+-          .setNegativeButton(
+-              org.runnerup.common.R.string.Cancel, (dialog, which) -> dialog.dismiss())
+-          .show();
++  /** End of the requirement sequence started by the GPS button. */
++  private void onGpsSetupFinished(boolean requiredOk) {
++    if (requiredOk && mTracker != null && mTracker.getState() != TrackerState.CONNECTED) {
++      startGps();
+     }
+-
+-    return missingEssentialPermission;
++    updateView();
+   }
+ 
+   private void toggleStatusDetails() {
+diff --git a/common/src/main/res/values-es/strings.xml b/common/src/main/res/values-es/strings.xml
+index 8854cb3..b9f90e0 100644
+--- a/common/src/main/res/values-es/strings.xml
++++ b/common/src/main/res/values-es/strings.xml
+@@ -424,4 +424,32 @@
+   <string name="Select_HR_provider">Selecciona el tipo de pulsómetro</string>
+   <string name="HR_mock_1s">simulado: %1$s</string>
+   <string name="Path_simplification_tolerance_summary">Cuanto mayor sea la tolerancia, más suave será el recorrido; aunque puede reducir su longitud (curvas en lugar de esquinas marcadas)</string>
++
++  <!-- Asistente de configuración del GPS -->
++  <string name="Setup_overview_title">Antes de iniciar el GPS</string>
++  <string name="Setup_overview_required">Necesarios:</string>
++  <string name="Setup_overview_optional">Opcionales:</string>
++  <string name="Setup_overview_text">Se pedirán uno a uno.</string>
++  <string name="Setup_begin">Empezar</string>
++  <string name="Setup_grant">Conceder</string>
++  <string name="Setup_open_settings">Abrir ajustes</string>
++  <string name="Setup_skip">Omitir</string>
++  <string name="Setup_kind_required_1d_2d">Necesario (%1$d de %2$d)</string>
++  <string name="Setup_kind_optional_1d_2d">Opcional (%1$d de %2$d)</string>
++  <string name="Setup_location_title">Ubicación precisa</string>
++  <string name="Setup_location_text">Necesaria para registrar el recorrido, la distancia y el ritmo con el GPS.\n\nElige \"Mientras se usa la aplicación\" y deja activada \"Ubicación precisa\". No hace falta \"Todo el tiempo\".</string>
++  <string name="Setup_location_blocked">Android ya no muestra la petición. En los ajustes que se abrirán: Permisos → Ubicación → \"Permitir solo mientras se usa la aplicación\" y activa \"Usar ubicación precisa\".</string>
++  <string name="Setup_gps_title">Ubicación del teléfono activada</string>
++  <string name="Setup_gps_text">La ubicación (GPS) del teléfono está desactivada. Actívala en los ajustes que se abrirán y vuelve atrás.</string>
++  <string name="Setup_notifications_title">Notificaciones</string>
++  <string name="Setup_notifications_text">Muestra la actividad en curso en la barra de notificaciones y en la pantalla de bloqueo. Sin este permiso, el registro funciona igual.</string>
++  <string name="Setup_notifications_blocked">Android ya no muestra la petición. En los ajustes que se abrirán: Notificaciones → actívalas.</string>
++  <string name="Setup_activity_title">Actividad física</string>
++  <string name="Setup_activity_text">Permite que el sensor de pasos mida la cadencia (pasos por minuto). Sin este permiso no se registra la cadencia.</string>
++  <string name="Setup_activity_blocked">Android ya no muestra la petición. En los ajustes que se abrirán: Permisos → Actividad física → Permitir.</string>
++  <string name="Setup_bluetooth_title">Dispositivos cercanos</string>
++  <string name="Setup_bluetooth_text_1s">Necesario para conectar con el pulsómetro configurado (%1$s). Sin este permiso no se registra la frecuencia cardíaca.</string>
++  <string name="Setup_bluetooth_blocked">Android ya no muestra la petición. En los ajustes que se abrirán: Permisos → Dispositivos cercanos → Permitir.</string>
++  <string name="Setup_battery_title">Optimización de batería</string>
++  <string name="Setup_battery_text">Para ahorrar batería, Android puede detener el registro en segundo plano, sobre todo con la pantalla apagada. Recomendado: permitir que la aplicación funcione sin restricciones.</string>
+ </resources>
+diff --git a/common/src/main/res/values/strings.xml b/common/src/main/res/values/strings.xml
+index 64db01d..f5aa02f 100644
+--- a/common/src/main/res/values/strings.xml
++++ b/common/src/main/res/values/strings.xml
+@@ -426,4 +426,32 @@
+     <string name="Select_HR_provider">Select HR provider</string>
+     <string name="HR_mock_1s">mock: %1$s</string>
+     <string name="Path_simplification_tolerance_summary">The higher the tolerance, the smoother the path; however, this might reduce the length of the path (curves instead of sharp edges)</string>
++
++    <!-- GPS setup wizard -->
++    <string name="Setup_overview_title">Before starting the GPS</string>
++    <string name="Setup_overview_required">Required:</string>
++    <string name="Setup_overview_optional">Optional:</string>
++    <string name="Setup_overview_text">They will be requested one by one.</string>
++    <string name="Setup_begin">Start</string>
++    <string name="Setup_grant">Allow</string>
++    <string name="Setup_open_settings">Open settings</string>
++    <string name="Setup_skip">Skip</string>
++    <string name="Setup_kind_required_1d_2d">Required (%1$d of %2$d)</string>
++    <string name="Setup_kind_optional_1d_2d">Optional (%1$d of %2$d)</string>
++    <string name="Setup_location_title">Precise location</string>
++    <string name="Setup_location_text">Needed to record the route, distance and pace with the GPS.\n\nChoose \"While using the app\" and keep \"Precise location\" turned on. \"All the time\" is not needed.</string>
++    <string name="Setup_location_blocked">Android no longer shows the request. In the settings that will open: Permissions → Location → \"Allow only while using the app\" and turn on \"Use precise location\".</string>
++    <string name="Setup_gps_title">Phone location turned on</string>
++    <string name="Setup_gps_text">The phone\'s location (GPS) is turned off. Turn it on in the settings that will open, then go back.</string>
++    <string name="Setup_notifications_title">Notifications</string>
++    <string name="Setup_notifications_text">Shows the activity in progress in the notification bar and on the lock screen. Without it, recording still works.</string>
++    <string name="Setup_notifications_blocked">Android no longer shows the request. In the settings that will open: Notifications → turn them on.</string>
++    <string name="Setup_activity_title">Physical activity</string>
++    <string name="Setup_activity_text">Lets the step sensor measure your cadence (steps per minute). Without it, cadence is not recorded.</string>
++    <string name="Setup_activity_blocked">Android no longer shows the request. In the settings that will open: Permissions → Physical activity → Allow.</string>
++    <string name="Setup_bluetooth_title">Nearby devices</string>
++    <string name="Setup_bluetooth_text_1s">Needed to connect to the configured heart rate monitor (%1$s). Without it, heart rate is not recorded.</string>
++    <string name="Setup_bluetooth_blocked">Android no longer shows the request. In the settings that will open: Permissions → Nearby devices → Allow.</string>
++    <string name="Setup_battery_title">Battery optimization</string>
++    <string name="Setup_battery_text">To save battery, Android may stop the recording in the background, especially with the screen off. Recommended: let the app run without restrictions.</string>
+ </resources>
+-- 
+2.43.0
+

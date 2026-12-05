@@ -424,4 +424,32 @@
   <string name="Select_HR_provider">Selecciona el tipo de pulsómetro</string>
   <string name="HR_mock_1s">simulado: %1$s</string>
   <string name="Path_simplification_tolerance_summary">Cuanto mayor sea la tolerancia, más suave será el recorrido; aunque puede reducir su longitud (curvas en lugar de esquinas marcadas)</string>
+
+  <!-- Asistente de configuración del GPS -->
+  <string name="Setup_overview_title">Antes de iniciar el GPS</string>
+  <string name="Setup_overview_required">Necesarios:</string>
+  <string name="Setup_overview_optional">Opcionales:</string>
+  <string name="Setup_overview_text">Se pedirán uno a uno.</string>
+  <string name="Setup_begin">Empezar</string>
+  <string name="Setup_grant">Conceder</string>
+  <string name="Setup_open_settings">Abrir ajustes</string>
+  <string name="Setup_skip">Omitir</string>
+  <string name="Setup_kind_required_1d_2d">Necesario (%1$d de %2$d)</string>
+  <string name="Setup_kind_optional_1d_2d">Opcional (%1$d de %2$d)</string>
+  <string name="Setup_location_title">Ubicación precisa</string>
+  <string name="Setup_location_text">Necesaria para registrar el recorrido, la distancia y el ritmo con el GPS.\n\nElige \"Mientras se usa la aplicación\" y deja activada \"Ubicación precisa\". No hace falta \"Todo el tiempo\".</string>
+  <string name="Setup_location_blocked">Android ya no muestra la petición. En los ajustes que se abrirán: Permisos → Ubicación → \"Permitir solo mientras se usa la aplicación\" y activa \"Usar ubicación precisa\".</string>
+  <string name="Setup_gps_title">Ubicación del teléfono activada</string>
+  <string name="Setup_gps_text">La ubicación (GPS) del teléfono está desactivada. Actívala en los ajustes que se abrirán y vuelve atrás.</string>
+  <string name="Setup_notifications_title">Notificaciones</string>
+  <string name="Setup_notifications_text">Muestra la actividad en curso en la barra de notificaciones y en la pantalla de bloqueo. Sin este permiso, el registro funciona igual.</string>
+  <string name="Setup_notifications_blocked">Android ya no muestra la petición. En los ajustes que se abrirán: Notificaciones → actívalas.</string>
+  <string name="Setup_activity_title">Actividad física</string>
+  <string name="Setup_activity_text">Permite que el sensor de pasos mida la cadencia (pasos por minuto). Sin este permiso no se registra la cadencia.</string>
+  <string name="Setup_activity_blocked">Android ya no muestra la petición. En los ajustes que se abrirán: Permisos → Actividad física → Permitir.</string>
+  <string name="Setup_bluetooth_title">Dispositivos cercanos</string>
+  <string name="Setup_bluetooth_text_1s">Necesario para conectar con el pulsómetro configurado (%1$s). Sin este permiso no se registra la frecuencia cardíaca.</string>
+  <string name="Setup_bluetooth_blocked">Android ya no muestra la petición. En los ajustes que se abrirán: Permisos → Dispositivos cercanos → Permitir.</string>
+  <string name="Setup_battery_title">Optimización de batería</string>
+  <string name="Setup_battery_text">Para ahorrar batería, Android puede detener el registro en segundo plano, sobre todo con la pantalla apagada. Recomendado: permitir que la aplicación funcione sin restricciones.</string>
 </resources>
